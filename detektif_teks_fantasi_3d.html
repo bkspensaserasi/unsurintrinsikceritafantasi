@@ -1,0 +1,2248 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DETEKTIF TEKS FANTASI — Unsur Intrinsik Cerita Fantasi (MPI 3D)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Inter & Cinzel -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --font-sans: 'Inter', sans-serif;
+            --font-fantasy: 'Cinzel', serif;
+        }
+        body {
+            font-family: var(--font-sans);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            background-color: #0b0f19;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-fantasy {
+            font-family: var(--font-fantasy);
+        }
+        /* Three.js Canvas Fixed Background */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            display: block;
+        }
+        /* Glassmorphism Panels with High Contrast */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+        .glass-card {
+            background: rgba(30, 41, 59, 0.82);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+        .glass-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(251, 191, 36, 0.5);
+        }
+        /* 3D Button Depth */
+        .btn-3d {
+            transition: all 0.15s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4), 0 8px 15px rgba(0, 0, 0, 0.3);
+        }
+        .btn-3d:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 3px 6px rgba(0, 0, 0, 0.3);
+        }
+        /* 3D Flip Cards (CSS preserve-3d) */
+        .flip-container {
+            perspective: 1000px;
+            min-height: 230px;
+            cursor: pointer;
+        }
+        .flip-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-height: 230px;
+            transition: transform 0.65s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-container.flipped .flip-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-front, .flip-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 1rem;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .flip-front {
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.95));
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            align-items: center;
+            text-align: center;
+        }
+        .flip-back {
+            background: linear-gradient(145deg, rgba(30, 58, 138, 0.94), rgba(15, 23, 42, 0.96));
+            border: 1px solid rgba(96, 165, 250, 0.5);
+            transform: rotateY(180deg);
+            text-align: left;
+        }
+        /* Mark the Words Styling */
+        .word-token {
+            display: inline-block;
+            padding: 0.2rem 0.5rem;
+            margin: 0.15rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .word-token:hover {
+            background: rgba(251, 191, 36, 0.2);
+            border-color: rgba(251, 191, 36, 0.5);
+        }
+        .word-token.selected {
+            background: rgba(251, 191, 36, 0.35);
+            border-color: #fbbf24;
+            color: #fef08a;
+            text-decoration: underline;
+            font-weight: 700;
+        }
+        /* Comic Speech & Thought Bubbles */
+        .comic-narration {
+            background: #fef9c3;
+            color: #1e293b;
+            border: 2px solid #ca8a04;
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35);
+        }
+        .comic-dialog {
+            background: #ffffff;
+            color: #0f172a;
+            border: 2px solid #334155;
+            border-radius: 1.25rem;
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.3);
+        }
+        .comic-thought {
+            background: #e0f2fe;
+            color: #0c4a6e;
+            border: 2px dashed #0284c7;
+            border-radius: 1.5rem;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(251, 191, 36, 0.6); }
+        
+        /* Page Transition */
+        .page-fade {
+            animation: fadeIn 0.35s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 3D Three.js Canvas -->
+    <canvas id="bg-canvas" aria-label="Panggung 3D Interaktif Detektif Teks Fantasi"></canvas>
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 glass-panel border-b border-slate-700/60 px-3 sm:px-6 py-3">
+        <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+            <!-- Brand & Page Selector -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="goToPage('P01')" class="flex items-center gap-2 text-amber-400 hover:text-amber-300 font-fantasy font-bold text-sm sm:text-lg tracking-wide focus:outline-none">
+                    <i class="fa-solid fa-magnifying-glass text-lg sm:text-xl"></i>
+                    <span class="hidden sm:inline">DETEKTIF TEKS</span>
+                </button>
+                <div class="relative">
+                    <select id="page-selector" onchange="goToPage(this.value)" aria-label="Pilih Halaman Pembelajaran"
+                        class="bg-slate-800/90 text-slate-100 text-xs sm:text-sm font-semibold rounded-lg border border-slate-600 px-2.5 py-2 pr-7 focus:ring-2 focus:ring-amber-400 focus:outline-none cursor-pointer max-w-[175px] sm:max-w-xs truncate">
+                        <option value="P01">P01: Beranda</option>
+                        <option value="P02">P02: Misi & Aturan Detektif</option>
+                        <option value="P03">P03: Panel Pembuka</option>
+                        <option value="P04">P04: Tersurat & Tersirat</option>
+                        <option value="P05">P05: Judul Bukan Tema</option>
+                        <option value="P06">P06: Arti & Makna Kata</option>
+                        <option value="P07">P07: Jembatan 6 Unsur</option>
+                        <option value="P08">P08: Komik Adegan 1–2</option>
+                        <option value="P09">P09: Komik Adegan 3–4</option>
+                        <option value="P10">P10: Komik Adegan 5–6 & Peta</option>
+                        <option value="P11">P11: Tantangan Kilat</option>
+                        <option value="P12">P12: Kuis Detektif (Q01–Q07)</option>
+                        <option value="P13">P13: Refleksi & Penutup</option>
+                        <option value="P14">P14: Pusat Bantuan & Glosarium</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Progress & Controls -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Progress Indicator -->
+                <div class="hidden md:flex items-center gap-2 bg-slate-800/80 px-3 py-1.5 rounded-full border border-slate-700">
+                    <span class="text-xs text-slate-300 font-medium">Progres:</span>
+                    <div class="w-24 h-2.5 bg-slate-700 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-yellow-300 transition-all duration-500" style="width: 7%;"></div>
+                    </div>
+                    <span id="progress-text" class="text-xs font-bold text-amber-400">1/14</span>
+                </div>
+
+                <!-- 3D Camera Hint Toggle -->
+                <button onclick="toggle3DViewMode()" id="btn-3d-mode" title="Lihat Panggung 3D"
+                    class="bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-600 rounded-lg px-2.5 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-cube"></i>
+                    <span class="hidden lg:inline">Panggung 3D</span>
+                </button>
+
+                <!-- Help Button (?) -->
+                <button onclick="openHelp()" aria-label="Pusat Bantuan Detektif" title="Pusat Bantuan & Glosarium (P14)"
+                    class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg px-3 py-2 text-xs sm:text-sm flex items-center gap-1.5 btn-3d">
+                    <i class="fa-solid fa-circle-question"></i>
+                    <span class="hidden sm:inline">Bantuan</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Audio Narration Bar (Shown when current page has narration) -->
+    <div id="audio-bar" class="hidden sticky top-[60px] z-30 bg-indigo-950/90 backdrop-blur-md border-b border-indigo-500/40 px-4 py-2">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3 flex-1 min-w-[200px]">
+                <button id="btn-audio-play" onclick="toggleAudioNarration()"
+                    class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold rounded-full w-9 h-9 flex items-center justify-center shrink-0 shadow">
+                    <i class="fa-solid fa-play" id="audio-icon"></i>
+                </button>
+                <div class="text-xs sm:text-sm text-indigo-100 leading-snug">
+                    <span class="font-bold text-amber-300 mr-1"><i class="fa-solid fa-volume-high"></i> Narasi:</span>
+                    <span id="audio-caption">...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main id="app-container" class="relative z-10 flex-1 w-full max-w-5xl mx-auto px-3 sm:px-6 py-5 sm:py-8 transition-opacity duration-300">
+        <!-- Dynamic Page Content Rendered Here -->
+    </main>
+
+    <!-- 3D Inspect Overlay Exit Button -->
+    <div id="exit-3d-overlay" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50">
+        <button onclick="toggle3DViewMode()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-6 py-3 rounded-full shadow-2xl btn-3d flex items-center gap-2 text-base">
+            <i class="fa-solid fa-eye-slash"></i> Kembali ke Materi (Geser layar untuk putar 3D)
+        </button>
+    </div>
+
+    <!-- Modal for Zoomable Panel / Peta Analisis Model -->
+    <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-panel rounded-2xl max-w-4xl w-full p-5 sm:p-7 relative my-auto max-h-[90vh] overflow-y-auto">
+            <button onclick="closeModal()" class="absolute top-4 right-4 bg-slate-800 hover:bg-rose-600 text-white rounded-full w-9 h-9 flex items-center justify-center transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div id="modal-content"></div>
+        </div>
+    </div>
+
+    <script>
+    // =========================================================================
+    // 1. THREE.JS 3D INTERACTIVE WORLD ENGINE
+    // =========================================================================
+    let scene, camera, renderer;
+    let sceneGroups = {};
+    let currentSceneTheme = 'forest';
+    let clock = new THREE.Clock();
+    let targetCamX = 0, targetCamY = 1.5;
+    let isDragging = false, prevMouseX = 0, prevMouseY = 0;
+    let camYaw = 0, camPitch = 0;
+    let sandParticles, fireflies, snowParticles;
+    let floatingKey, floatingGlass, giantHourglass;
+
+    function initThreeJS() {
+        const canvas = document.getElementById('bg-canvas');
+        scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x161b33, 0.045);
+
+        camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 1.8, 9);
+
+        renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+        // Lights
+        const ambientLight = new THREE.AmbientLight(0x8fa8ff, 0.7);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffdf9e, 1.1);
+        dirLight.position.set(5, 10, 7);
+        scene.add(dirLight);
+
+        const pointLight = new THREE.PointLight(0x38bdf8, 1.5, 25);
+        pointLight.position.set(0, 3, 2);
+        scene.add(pointLight);
+
+        // Build Scene Groups
+        buildForestScene();      // P01-P03
+        buildConceptScene();     // P04-P07
+        buildVillageScene();     // P08
+        buildTowerScene();       // P09
+        buildMorningScene();     // P10-P13
+        buildHelpScene();        // P14
+
+        switch3DScene('forest');
+
+        // Parallax & Camera Orbit Controls
+        window.addEventListener('resize', onWindowResize);
+        document.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                camYaw += (e.clientX - prevMouseX) * 0.005;
+                camPitch = Math.max(-0.4, Math.min(0.4, camPitch + (e.clientY - prevMouseY) * 0.005));
+                prevMouseX = e.clientX;
+                prevMouseY = e.clientY;
+            } else {
+                targetCamX = ((e.clientX / window.innerWidth) - 0.5) * 1.6;
+                targetCamY = 1.8 - ((e.clientY / window.innerHeight) - 0.5) * 0.8;
+            }
+        });
+        canvas.addEventListener('mousedown', (e) => { isDragging = true; prevMouseX = e.clientX; prevMouseY = e.clientY; });
+        window.addEventListener('mouseup', () => { isDragging = false; });
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) { isDragging = true; prevMouseX = e.touches[0].clientX; prevMouseY = e.touches[0].clientY; }
+        }, { passive: true });
+        canvas.addEventListener('touchmove', (e) => {
+            if (isDragging && e.touches.length === 1) {
+                camYaw += (e.touches[0].clientX - prevMouseX) * 0.006;
+                camPitch = Math.max(-0.4, Math.min(0.4, camPitch + (e.touches[0].clientY - prevMouseY) * 0.006));
+                prevMouseX = e.touches[0].clientX;
+                prevMouseY = e.touches[0].clientY;
+            }
+        }, { passive: true });
+        window.addEventListener('touchend', () => { isDragging = false; });
+    }
+
+    function onWindowResize() {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    // Helper: Create 3D Hourglass
+    function createHourglassMesh(scale = 1) {
+        const group = new THREE.Group();
+        const metalMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 });
+        const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.35, roughness: 0.1 });
+        const sandMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xd97706, emissiveIntensity: 0.5 });
+
+        // Top & Bottom caps
+        const capGeo = new THREE.CylinderGeometry(1.1, 1.1, 0.2, 24);
+        const topCap = new THREE.Mesh(capGeo, metalMat); topCap.position.y = 1.6;
+        const botCap = new THREE.Mesh(capGeo, metalMat); botCap.position.y = -1.6;
+        group.add(topCap, botCap);
+
+        // Pillars
+        const pilGeo = new THREE.CylinderGeometry(0.08, 0.08, 3.2, 8);
+        for (let i = 0; i < 4; i++) {
+            const ang = (i * Math.PI) / 2;
+            const pil = new THREE.Mesh(pilGeo, metalMat);
+            pil.position.set(Math.cos(ang) * 0.9, 0, Math.sin(ang) * 0.9);
+            group.add(pil);
+        }
+
+        // Glass cones
+        const coneGeo = new THREE.ConeGeometry(0.85, 1.5, 20);
+        const topCone = new THREE.Mesh(coneGeo, glassMat); topCone.position.y = 0.75; topCone.rotation.x = Math.PI;
+        const botCone = new THREE.Mesh(coneGeo, glassMat); botCone.position.y = -0.75;
+        group.add(topCone, botCone);
+
+        // Glowing Sand
+        const sandTop = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.8, 16), sandMat);
+        sandTop.position.y = 0.5; sandTop.rotation.x = Math.PI;
+        const sandBot = new THREE.Mesh(new THREE.ConeGeometry(0.65, 0.9, 16), sandMat);
+        sandBot.position.y = -1.05;
+        group.add(sandTop, sandBot);
+
+        group.scale.setScalar(scale);
+        return group;
+    }
+
+    // Scene 1: Hutan Kabut 3D + Gerbang Kayu + Kaca Pembesar + Kunci Perak (P01-P03)
+    function buildForestScene() {
+        const g = new THREE.Group();
+
+        // Ground
+        const ground = new THREE.Mesh(
+            new THREE.PlaneGeometry(60, 60),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -1.5;
+        g.add(ground);
+
+        // Silhouette Trees
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x1e1b4b });
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+        for (let i = 0; i < 24; i++) {
+            const tree = new THREE.Group();
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, 3.5, 7), trunkMat);
+            const crown = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3.8, 7), leafMat);
+            crown.position.y = 2.6;
+            tree.add(trunk, crown);
+            const x = (Math.random() - 0.5) * 28;
+            const z = -3 - Math.random() * 18;
+            if (Math.abs(x) < 3.2 && z > -10) continue; // keep gate clear
+            tree.position.set(x, 0, z);
+            tree.scale.setScalar(0.8 + Math.random() * 0.7);
+            g.add(tree);
+        }
+
+        // Gerbang Kayu Tinggi 3D
+        const gateGroup = new THREE.Group();
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x3b2f2f, roughness: 0.85 });
+        const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.5, 5.5, 0.5), woodMat); leftPost.position.set(-2.2, 1.2, -5);
+        const rightPost = new THREE.Mesh(new THREE.BoxGeometry(0.5, 5.5, 0.5), woodMat); rightPost.position.set(2.2, 1.2, -5);
+        const topBeam = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.6, 0.6), woodMat); topBeam.position.set(0, 4.0, -5);
+        gateGroup.add(leftPost, rightPost, topBeam);
+        g.add(gateGroup);
+
+        // Kaca Pembesar 3D melayang
+        floatingGlass = new THREE.Group();
+        const rimMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7, roughness: 0.25 });
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.12, 12, 32), rimMat);
+        const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.08, 24),
+            new THREE.MeshPhysicalMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.3 }));
+        lens.rotation.x = Math.PI / 2;
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 1.6, 12),
+            new THREE.MeshStandardMaterial({ color: 0x78350f }));
+        handle.position.set(0, -1.6, 0);
+        floatingGlass.add(rim, lens, handle);
+        floatingGlass.position.set(-3.2, 2.2, 1.5);
+        floatingGlass.rotation.z = -0.35;
+        g.add(floatingGlass);
+
+        // Kunci Perak Bercahaya 3D
+        floatingKey = new THREE.Group();
+        const silverMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0x38bdf8, emissiveIntensity: 0.6, metalness: 0.9, roughness: 0.1 });
+        const keyRing = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.08, 10, 24), silverMat);
+        const keyShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.5, 10), silverMat);
+        keyShaft.position.y = -1.1;
+        const tooth1 = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.12, 0.08), silverMat); tooth1.position.set(0.18, -1.5, 0);
+        const tooth2 = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.12, 0.08), silverMat); tooth2.position.set(0.13, -1.75, 0);
+        floatingKey.add(keyRing, keyShaft, tooth1, tooth2);
+        floatingKey.position.set(3.2, 1.8, 2.0);
+        g.add(floatingKey);
+
+        // Fireflies particles
+        const fGeo = new THREE.BufferGeometry();
+        const fPos = [];
+        for (let i = 0; i < 120; i++) {
+            fPos.push((Math.random() - 0.5) * 22, Math.random() * 7 - 1, (Math.random() - 0.5) * 18);
+        }
+        fGeo.setAttribute('position', new THREE.Float32BufferAttribute(fPos, 3));
+        fireflies = new THREE.Points(fGeo, new THREE.PointsMaterial({ color: 0xfef08a, size: 0.14, transparent: true, opacity: 0.85 }));
+        g.add(fireflies);
+
+        sceneGroups.forest = g;
+        scene.add(g);
+    }
+
+    // Scene 2: Jembatan Bukti-Alasan-Kesimpulan + Jam Pasir + Kristal Es (P04-P07)
+    function buildConceptScene() {
+        const g = new THREE.Group();
+        // 3 Pillars Bridge
+        const pillarMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
+        const deckMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4 });
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(10, 0.3, 2.2), deckMat);
+        deck.position.set(0, 0.2, -3);
+        g.add(deck);
+        [-3.5, 0, 3.5].forEach((x, idx) => {
+            const p = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 3, 12), pillarMat);
+            p.position.set(x, -1.3, -3);
+            g.add(p);
+        });
+
+        // Hourglass on left
+        const hg = createHourglassMesh(0.7);
+        hg.position.set(-3.8, 2.3, -1.5);
+        g.add(hg);
+
+        // Ice Crystal on right
+        const iceMat = new THREE.MeshPhysicalMaterial({ color: 0x7dd3fc, emissive: 0x0284c7, emissiveIntensity: 0.35, transparent: true, opacity: 0.8 });
+        const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(1.1, 0), iceMat);
+        crystal.position.set(3.8, 2.2, -1.5);
+        g.add(crystal);
+
+        sceneGroups.concept = g;
+        scene.add(g);
+    }
+
+    // Scene 3: Desa Lembayung Senja (P08)
+    function buildVillageScene() {
+        const g = new THREE.Group();
+        // Village Tower
+        const towerMat = new THREE.MeshStandardMaterial({ color: 0x312e81 });
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.2, 6, 8), towerMat);
+        tower.position.set(0, 1.5, -6);
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x581c87 }));
+        roof.position.set(0, 5.5, -6);
+        g.add(tower, roof);
+
+        // Houses
+        const houseMat = new THREE.MeshStandardMaterial({ color: 0x1e1b4b });
+        [-4.5, -2.5, 2.8, 4.8].forEach((x) => {
+            const h = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.4, 1.5), houseMat);
+            h.position.set(x, -0.8, -5 - Math.random() * 2);
+            const r = new THREE.Mesh(new THREE.ConeGeometry(1.3, 1.1, 4), new THREE.MeshStandardMaterial({ color: 0x7c2d12 }));
+            r.position.set(x, 0.45, h.position.z); r.rotation.y = Math.PI / 4;
+            g.add(h, r);
+        });
+
+        // Ice Particles
+        const sGeo = new THREE.BufferGeometry();
+        const sPos = [];
+        for (let i = 0; i < 140; i++) {
+            sPos.push((Math.random() - 0.5) * 20, Math.random() * 9 - 2, (Math.random() - 0.5) * 14);
+        }
+        sGeo.setAttribute('position', new THREE.Float32BufferAttribute(sPos, 3));
+        snowParticles = new THREE.Points(sGeo, new THREE.PointsMaterial({ color: 0xbae6fd, size: 0.14, transparent: true, opacity: 0.8 }));
+        g.add(snowParticles);
+
+        sceneGroups.village = g;
+        scene.add(g);
+    }
+
+    // Scene 4: Puncak Menara & Jam Pasir Perak Raksasa (P09)
+    function buildTowerScene() {
+        const g = new THREE.Group();
+        giantHourglass = createHourglassMesh(1.35);
+        giantHourglass.position.set(0, 1.6, -2.5);
+        g.add(giantHourglass);
+
+        // Slow falling silver sand particles
+        const pGeo = new THREE.BufferGeometry();
+        const pPos = [];
+        for (let i = 0; i < 90; i++) {
+            pPos.push((Math.random() - 0.5) * 0.35, Math.random() * 3.5, -2.5 + (Math.random() - 0.5) * 0.35);
+        }
+        pGeo.setAttribute('position', new THREE.Float32BufferAttribute(pPos, 3));
+        sandParticles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xfef08a, size: 0.1, transparent: true, opacity: 0.9 }));
+        g.add(sandParticles);
+
+        sceneGroups.tower = g;
+        scene.add(g);
+    }
+
+    // Scene 5: Pagi Cerah di Gerbang Desa + 3 Gerbang Kuis (P10-P13)
+    function buildMorningScene() {
+        const g = new THREE.Group();
+        // Golden Sun
+        const sun = new THREE.Mesh(
+            new THREE.SphereGeometry(1.8, 24, 24),
+            new THREE.MeshBasicMaterial({ color: 0xfde047 })
+        );
+        sun.position.set(0, 5.5, -14);
+        g.add(sun);
+
+        // 3 Quiz Gates
+        const colors = [0x38bdf8, 0xa855f7, 0xf59e0b];
+        [-3.8, 0, 3.8].forEach((x, idx) => {
+            const gate = new THREE.Mesh(
+                new THREE.TorusGeometry(1.2, 0.18, 12, 28, Math.PI),
+                new THREE.MeshStandardMaterial({ color: colors[idx], emissive: colors[idx], emissiveIntensity: 0.3 })
+            );
+            gate.position.set(x, 0.5, -5);
+            g.add(gate);
+        });
+
+        sceneGroups.morning = g;
+        scene.add(g);
+    }
+
+    // Scene 6: Ruang Bantuan (P14)
+    function buildHelpScene() {
+        const g = new THREE.Group();
+        const orb = new THREE.Mesh(
+            new THREE.IcosahedronGeometry(1.5, 1),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, wireframe: true })
+        );
+        orb.position.set(0, 1.8, -3);
+        g.add(orb);
+        sceneGroups.help = g;
+        scene.add(g);
+    }
+
+    function switch3DScene(theme) {
+        currentSceneTheme = theme;
+        Object.keys(sceneGroups).forEach(k => {
+            if (sceneGroups[k]) sceneGroups[k].visible = (k === theme);
+        });
+
+        // Fog & Background Colors per Theme
+        const themes = {
+            forest:  { bg: 0x13162b, fog: 0x1e1b4b, density: 0.045 },
+            concept: { bg: 0x0f172a, fog: 0x1e293b, density: 0.035 },
+            village: { bg: 0x2e1065, fog: 0x4c1d95, density: 0.04 },
+            tower:   { bg: 0x090d1a, fog: 0x172554, density: 0.05 },
+            morning: { bg: 0x1e3a5f, fog: 0x78350f, density: 0.028 },
+            help:    { bg: 0x0c192c, fog: 0x0f172a, density: 0.03 }
+        };
+        const t = themes[theme] || themes.forest;
+        scene.background = new THREE.Color(t.bg);
+        scene.fog = new THREE.FogExp2(t.fog, t.density);
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        const dt = clock.getDelta();
+        const elapsed = clock.getElapsedTime();
+
+        // Smooth camera movement
+        camera.position.x += (targetCamX + Math.sin(camYaw) * 2.5 - camera.position.x) * 0.04;
+        camera.position.y += (targetCamY + camPitch * 2.0 - camera.position.y) * 0.04;
+        camera.lookAt(0, 1.3, -3);
+
+        // Animate 3D Objects
+        if (floatingKey) {
+            floatingKey.rotation.y = elapsed * 1.1;
+            floatingKey.position.y = 1.8 + Math.sin(elapsed * 2) * 0.25;
+        }
+        if (floatingGlass) {
+            floatingGlass.position.y = 2.2 + Math.cos(elapsed * 1.6) * 0.2;
+            floatingGlass.rotation.y = Math.sin(elapsed * 0.8) * 0.3;
+        }
+        if (fireflies) {
+            fireflies.rotation.y = elapsed * 0.05;
+        }
+        if (snowParticles) {
+            snowParticles.position.y = -((elapsed * 0.4) % 4) + 2;
+        }
+        if (giantHourglass) {
+            giantHourglass.rotation.y = elapsed * 0.35;
+        }
+        if (sandParticles) {
+            sandParticles.position.y = -((elapsed * 0.5) % 1.5);
+        }
+
+        renderer.render(scene, camera);
+    }
+
+    let is3DInspect = false;
+    function toggle3DViewMode() {
+        is3DInspect = !is3DInspect;
+        document.getElementById('app-container').classList.toggle('opacity-0', is3DInspect);
+        document.getElementById('app-container').classList.toggle('pointer-events-none', is3DInspect);
+        document.getElementById('exit-3d-overlay').classList.toggle('hidden', !is3DInspect);
+    }
+
+    // =========================================================================
+    // 2. AUDIO NARRATION (WEB SPEECH API - BAHASA INDONESIA)
+    // =========================================================================
+    const pageNarrations = {
+        P01: "Selamat datang, Detektif Teks! Di balik setiap cerita fantasi ada jejak bukti yang menunggu kamu temukan. Tekan Mulai Misi untuk memulai.",
+        P02: "Misimu ada tiga: kenali unsur ceritanya, temukan buktinya, dan luruskan konsepnya. Ingat, detektif tidak menebak, detektif membuktikan.",
+        P04: "Informasi tersurat ditulis langsung oleh penulis. Informasi tersirat tidak ditulis, tetapi bisa kita temukan lewat petunjuk: dialog, tindakan, dan peristiwa.",
+        P05: "Judul hanyalah nama cerita. Tema adalah inti persoalan yang menggerakkan seluruh cerita.",
+        P06: "Kata yang sama bisa punya makna berbeda. Baca kalimat sebelum dan sesudahnya sebelum menentukan maknanya.",
+        P07: "Setiap kesimpulan membutuhkan jembatan. Pilar pertama adalah bukti, pilar kedua alasan, dan di ujungnya kesimpulan.",
+        P08: "Senja itu, Desa Lembayung sunyi. Sudah tiga hari Jam Pasir Perak, penjaga waktu desa, hilang. Sejak itu tubuh Nala, sahabat Raka, perlahan membeku seperti es.",
+        P09: "Di puncak menara berselimut kabut, Raka bertemu Pak Sagara, penyihir tua yang menggenggam Jam Pasir Perak. Wajahnya dingin, hatinya membeku sejak sahabatnya pergi bertahun-tahun lalu.",
+        P10: "Raka meletakkan kunci itu di atas meja. Pak Sagara terdiam, lalu mendorong Jam Pasir Perak ke arah Raka. Seketika pasir perak mengalir kembali."
+    };
+
+    let isSpeaking = false;
+    function updateAudioBar(pageId) {
+        stopAudio();
+        const bar = document.getElementById('audio-bar');
+        const caption = document.getElementById('audio-caption');
+        if (pageNarrations[pageId]) {
+            bar.classList.remove('hidden');
+            caption.textContent = pageNarrations[pageId];
+        } else {
+            bar.classList.add('hidden');
+        }
+    }
+
+    function toggleAudioNarration() {
+        if (!('speechSynthesis' in window)) return;
+        if (isSpeaking) {
+            stopAudio();
+        } else {
+            const text = pageNarrations[state.currentPage];
+            if (!text) return;
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'id-ID';
+            utter.rate = 0.95;
+            utter.onend = () => {
+                isSpeaking = false;
+                document.getElementById('audio-icon').className = 'fa-solid fa-play';
+            };
+            window.speechSynthesis.speak(utter);
+            isSpeaking = true;
+            document.getElementById('audio-icon').className = 'fa-solid fa-pause';
+        }
+    }
+
+    function stopAudio() {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        isSpeaking = false;
+        const icon = document.getElementById('audio-icon');
+        if (icon) icon.className = 'fa-solid fa-play';
+    }
+
+    // =========================================================================
+    // 3. APPLICATION STATE & NAVIGATION
+    // =========================================================================
+    const pageOrder = ['P01','P02','P03','P04','P05','P06','P07','P08','P09','P10','P11','P12','P13','P14'];
+    const state = {
+        currentPage: 'P01',
+        previousPage: 'P01',
+        // Interactive states
+        p03Choice: null,
+        p03Clues: [],
+        p04Placements: {},
+        p05Placements: {},
+        p05Reason: null,
+        p06Clues: [],
+        p06M1: null,
+        p06M2: null,
+        p07Bridge: { bukti: '', alasan: '', kesimpulan: '' },
+        p08Highlights: [],
+        p08Cards: [],
+        p08Watak: null,
+        p09Conflict: null,
+        p09Matches: { s1: null, s2: null, s3: null },
+        p10SP: null,
+        p10Amanat: [],
+        p11Timer: 180,
+        p11Interval: null,
+        // Quiz state
+        quizStep: 0, // 0 = gate menu, 1..7 = Q01..Q07, 8 = recap
+        quizScores: {},
+        quizUnlockedLevel: 1,
+        q02Selected: [],
+        q03Matches: { B1: null, B2: null, B3: null },
+        q05Order: ['a', 'b', 'c', 'd', 'e'],
+        q07Selected: []
+    };
+
+    function goToPage(pageId) {
+        if (state.currentPage !== 'P14' && pageId === 'P14') {
+            state.previousPage = state.currentPage;
+        }
+        if (state.p11Interval) { clearInterval(state.p11Interval); state.p11Interval = null; }
+        state.currentPage = pageId;
+        document.getElementById('page-selector').value = pageId;
+
+        // Update Progress
+        const idx = pageOrder.indexOf(pageId) + 1;
+        const pct = Math.round((idx / pageOrder.length) * 100);
+        document.getElementById('progress-bar').style.width = pct + '%';
+        document.getElementById('progress-text').textContent = `${idx}/${pageOrder.length}`;
+
+        // Switch 3D World Theme
+        if (['P01','P02','P03'].includes(pageId)) switch3DScene('forest');
+        else if (['P04','P05','P06','P07'].includes(pageId)) switch3DScene('concept');
+        else if (pageId === 'P08') switch3DScene('village');
+        else if (pageId === 'P09') switch3DScene('tower');
+        else if (['P10','P11','P12','P13'].includes(pageId)) switch3DScene('morning');
+        else switch3DScene('help');
+
+        updateAudioBar(pageId);
+        renderPage(pageId);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openHelp() {
+        goToPage('P14');
+    }
+
+    function openModal(html) {
+        document.getElementById('modal-content').innerHTML = html;
+        document.getElementById('custom-modal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+        document.getElementById('custom-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 4. PAGE RENDERERS (P01 – P14)
+    // =========================================================================
+    function renderPage(pageId) {
+        const container = document.getElementById('app-container');
+        let html = '';
+        switch (pageId) {
+            case 'P01': html = renderP01(); break;
+            case 'P02': html = renderP02(); break;
+            case 'P03': html = renderP03(); break;
+            case 'P04': html = renderP04(); break;
+            case 'P05': html = renderP05(); break;
+            case 'P06': html = renderP06(); break;
+            case 'P07': html = renderP07(); break;
+            case 'P08': html = renderP08(); break;
+            case 'P09': html = renderP09(); break;
+            case 'P10': html = renderP10(); break;
+            case 'P11': html = renderP11(); break;
+            case 'P12': html = renderP12(); break;
+            case 'P13': html = renderP13(); break;
+            case 'P14': html = renderP14(); break;
+        }
+        container.innerHTML = `<div class="page-fade">${html}</div>`;
+    }
+
+    // Helper: Bottom Navigation Buttons
+    function navFooter(prev, next, nextLabel = 'Lanjut') {
+        return `
+        <div class="mt-8 pt-5 border-t border-slate-700/60 flex flex-wrap items-center justify-between gap-3">
+            ${prev ? `<button onclick="goToPage('${prev}')" class="bg-slate-700 hover:bg-slate-600 text-white font-semibold px-5 py-3 rounded-xl btn-3d flex items-center gap-2 text-sm sm:text-base">
+                <i class="fa-solid fa-arrow-left"></i> Kembali
+            </button>` : '<div></div>'}
+            ${next ? `<button onclick="goToPage('${next}')" class="bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-bold px-6 py-3 rounded-xl btn-3d flex items-center gap-2 text-sm sm:text-base">
+                ${nextLabel} <i class="fa-solid fa-arrow-right"></i>
+            </button>` : ''}
+        </div>`;
+    }
+
+    // --- P01: BERANDA ---
+    function renderP01() {
+        return `
+        <div class="glass-panel rounded-3xl p-6 sm:p-12 text-center max-w-3xl mx-auto mt-4 sm:mt-8 border-amber-400/30">
+            <div class="inline-flex items-center gap-2 bg-indigo-900/80 border border-indigo-400/40 text-indigo-200 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold mb-5">
+                <i class="fa-solid fa-sparkles text-amber-400"></i> Bahasa Indonesia • Fase D, Kelas VII
+            </div>
+            <div class="w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-5 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/30 text-slate-950 text-4xl">
+                <i class="fa-solid fa-magnifying-glass"></i>
+            </div>
+            <h1 class="font-fantasy text-3xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-sky-300 tracking-wide mb-3">
+                DETEKTIF TEKS FANTASI
+            </h1>
+            <p class="text-base sm:text-xl text-slate-200 font-medium mb-6">
+                Melacak Bukti Unsur Intrinsik Cerita Fantasi
+            </p>
+            <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-4 max-w-md mx-auto mb-8 text-sm sm:text-base text-slate-300">
+                <p class="font-semibold text-amber-300">Disusun oleh:</p>
+                <p class="font-bold text-white">Siti Nurohmah, S.Pd.</p>
+                <p class="text-slate-400 text-xs sm:text-sm">SMPN 1 Ambulu</p>
+            </div>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <button onclick="goToPage('P02')" class="w-full sm:w-auto bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-extrabold text-lg px-10 py-4 rounded-2xl btn-3d flex items-center justify-center gap-3">
+                    <i class="fa-solid fa-play"></i> MULAI MISI
+                </button>
+                <button onclick="goToPage('P14')" class="w-full sm:w-auto bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-base px-7 py-4 rounded-2xl border border-slate-600 btn-3d flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-circle-question text-amber-400"></i> Petunjuk
+                </button>
+            </div>
+            <p class="mt-6 text-xs text-slate-400">
+                <i class="fa-solid fa-cube text-sky-400"></i> Tip: Gerakkan mouse atau sentuh tombol "Panggung 3D" di atas untuk menjelajahi Hutan Kabut 3D!
+            </p>
+        </div>`;
+    }
+
+    // --- P02: MISI DETEKTIF ---
+    function renderP02() {
+        return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-8">
+            <div class="flex items-center gap-3 mb-6">
+                <span class="bg-amber-500 text-slate-950 font-extrabold px-3 py-1 rounded-lg text-sm">P02</span>
+                <h2 class="font-fantasy text-2xl sm:text-3xl font-bold text-amber-300">Misi Detektif & Cara Menggunakan Media</h2>
+            </div>
+
+            <p class="text-slate-200 text-base sm:text-lg mb-5">Misimu hari ini:</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div class="glass-card rounded-2xl p-5 border-l-4 border-sky-400">
+                    <div class="text-3xl text-sky-400 mb-3"><i class="fa-solid fa-magnifying-glass"></i></div>
+                    <h3 class="font-bold text-lg text-white mb-2">1. Kenali 6 Unsur Intrinsik</h3>
+                    <p class="text-slate-300 text-sm sm:text-base">Tema, tokoh dan penokohan, alur, latar, sudut pandang, serta amanat cerita fantasi.</p>
+                </div>
+                <div class="glass-card rounded-2xl p-5 border-l-4 border-amber-400">
+                    <div class="text-3xl text-amber-400 mb-3"><i class="fa-solid fa-shoe-prints"></i></div>
+                    <h3 class="font-bold text-lg text-white mb-2">2. Temukan Jejak Bukti</h3>
+                    <p class="text-slate-300 text-sm sm:text-base">Cari bukti dalam teks (kata, kalimat, dialog, tindakan tokoh, konflik) untuk setiap kesimpulan.</p>
+                </div>
+                <div class="glass-card rounded-2xl p-5 border-l-4 border-emerald-400">
+                    <div class="text-3xl text-emerald-400 mb-3"><i class="fa-solid fa-book-open"></i></div>
+                    <h3 class="font-bold text-lg text-white mb-2">3. Luruskan Konsep</h3>
+                    <p class="text-slate-300 text-sm sm:text-base">Membedakan <strong>judul</strong> dengan <strong>tema</strong>, serta <strong>arti kata</strong> dengan <strong>makna kata</strong>.</p>
+                </div>
+            </div>
+
+            <!-- Aturan Detektif -->
+            <div class="bg-gradient-to-r from-amber-500/20 to-rose-500/20 border-2 border-amber-400 rounded-2xl p-5 mb-6 text-center">
+                <p class="text-amber-300 font-extrabold uppercase tracking-wider text-xs sm:text-sm mb-1">
+                    <i class="fa-solid fa-shield-halved"></i> Aturan Detektif
+                </p>
+                <p class="text-lg sm:text-2xl font-bold text-white">
+                    “Jangan menebak! Setiap kesimpulan harus punya Jejak Bukti.”
+                </p>
+            </div>
+
+            <!-- Cara Memakai & Penjelasan Ikon -->
+            <div class="bg-slate-900/70 rounded-2xl p-4 sm:p-5 border border-slate-700">
+                <p class="text-slate-200 text-sm sm:text-base mb-4">
+                    <strong>Cara memakai:</strong> ketuk kartu, baca petunjuk, pilih jawaban, lihat umpan balik. Kamu boleh mencoba lagi.
+                </p>
+                <div class="flex flex-wrap gap-4 text-sm text-slate-300">
+                    <span class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-lg"><i class="fa-solid fa-lightbulb text-amber-400"></i> Lampu = Petunjuk</span>
+                    <span class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-lg"><i class="fa-solid fa-rotate-right text-sky-400"></i> Panah Melingkar = Ulangi</span>
+                    <span class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-lg"><i class="fa-solid fa-circle-question text-emerald-400"></i> Tanda Tanya = Bantuan</span>
+                </div>
+            </div>
+
+            ${navFooter('P01', 'P03', 'Mulai Panel Pembuka')}
+        </div>`;
+    }
+
+    // --- P03: PANEL PEMBUKA ---
+    function renderP03() {
+        const clues = [
+            'tangan menggenggam kunci erat',
+            'wajah tegang menatap gerbang',
+            'satu kaki sudah melangkah maju',
+            'kabut tebal'
+        ];
+        return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-8">
+            <div class="flex items-center justify-between flex-wrap gap-2 mb-5">
+                <div class="flex items-center gap-3">
+                    <span class="bg-amber-500 text-slate-950 font-extrabold px-3 py-1 rounded-lg text-sm">P03</span>
+                    <h2 class="font-fantasy text-xl sm:text-3xl font-bold text-amber-300">Panel Pembuka: Gerbang Hutan Kabut</h2>
+                </div>
+                <span class="bg-indigo-800 text-indigo-200 text-xs font-bold px-3 py-1 rounded-full">Panel 1</span>
+            </div>
+
+            <!-- Visual Panel Illustration (SVG) -->
+            <div class="relative rounded-2xl overflow-hidden border-2 border-indigo-400/50 bg-gradient-to-b from-indigo-950 via-slate-900 to-purple-950 p-4 sm:p-6 mb-5">
+                <div class="max-w-xl mx-auto text-center">
+                    <svg viewBox="0 0 600 300" class="w-full h-auto rounded-xl shadow-lg bg-slate-950/60" role="img" aria-label="Anak berdiri di depan gerbang kayu besar yang diselimuti kabut, menggenggam kunci bercahaya dengan wajah tegang.">
+                        <defs>
+                            <radialGradient id="keyGlow" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#fde047" stop-opacity="0.9"/>
+                                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+                            </radialGradient>
+                        </defs>
+                        <!-- Misty Sky -->
+                        <rect width="600" height="300" fill="#1e1b4b"/>
+                        <circle cx="480" cy="60" r="35" fill="#e2e8f0" opacity="0.2"/>
+                        <!-- Tall Wooden Gate -->
+                        <rect x="210" y="40" width="24" height="230" fill="#451a03"/>
+                        <rect x="366" y="40" width="24" height="230" fill="#451a03"/>
+                        <rect x="190" y="40" width="220" height="26" fill="#5c2406"/>
+                        <!-- Mist -->
+                        <ellipse cx="300" cy="260" rx="280" ry="45" fill="#6366f1" opacity="0.25"/>
+                        <ellipse cx="180" cy="220" rx="160" ry="30" fill="#94a3b8" opacity="0.18"/>
+                        <!-- Child Silhouette stepping forward -->
+                        <circle cx="290" cy="175" r="16" fill="#0f172a"/>
+                        <path d="M275 192 L305 192 L312 245 L298 245 L292 220 L282 252 L268 248 Z" fill="#0f172a"/>
+                        <!-- Glowing Key in Hand -->
+                        <circle cx="322" cy="205" r="28" fill="url(#keyGlow)"/>
+                        <circle cx="322" cy="205" r="6" fill="none" stroke="#fef08a" stroke-width="3"/>
+                        <line x1="328" y1="205" x2="342" y2="205" stroke="#fef08a" stroke-width="3"/>
+                    </svg>
+                    <p class="mt-3 text-slate-200 italic text-sm sm:text-base bg-slate-900/80 p-3 rounded-xl border border-slate-700">
+                        “Seorang anak berdiri di depan Gerbang Hutan Kabut sambil memegang kunci yang bercahaya.”
+                    </p>
+                </div>
+            </div>
+
+            <!-- Pemantik Question -->
+            <div class="glass-card rounded-2xl p-5 mb-5">
+                <h3 class="font-bold text-amber-300 text-base sm:text-lg mb-3">
+                    <i class="fa-solid fa-circle-question mr-1"></i> Pertanyaan Pemantik:
+                </h3>
+                <p class="text-white text-base sm:text-lg mb-4">
+                    Apakah penulis menuliskan bahwa anak ini pemberani? Jika tidak tertulis, dari petunjuk gambar apa kita bisa mengetahuinya?
+                </p>
+
+                <p class="text-sm font-semibold text-sky-300 mb-2">1. Pilih satu jawaban:</p>
+                <div class="grid grid-cols-1 gap-2.5 mb-5">
+                    ${[
+                        { id: 'A', text: '(A) Ya, tertulis jelas.' },
+                        { id: 'B', text: '(B) Tidak tertulis, tetapi dapat disimpulkan dari petunjuk.' },
+                        { id: 'C', text: '(C) Tidak mungkin diketahui.' }
+                    ].map(opt => `
+                        <button onclick="selectP03Choice('${opt.id}')"
+                            class="text-left px-4 py-3 rounded-xl border-2 font-medium transition text-sm sm:text-base ${state.p03Choice === opt.id ? 'bg-amber-500/25 border-amber-400 text-white' : 'bg-slate-800/80 border-slate-700 text-slate-200 hover:border-slate-500'}">
+                            ${opt.text}
+                        </button>
+                    `).join('')}
+                </div>
+
+                <p class="text-sm font-semibold text-sky-300 mb-2">2. Pilih 1–2 kartu petunjuk gambar:</p>
+                <div class="flex flex-wrap gap-2.5 mb-5">
+                    ${clues.map(c => {
+                        const active = state.p03Clues.includes(c);
+                        return `<button onclick="toggleP03Clue('${c}')"
+                            class="px-4 py-2.5 rounded-xl border-2 text-sm sm:text-base font-medium transition ${active ? 'bg-sky-500/30 border-sky-400 text-white' : 'bg-slate-800/80 border-slate-600 text-slate-300 hover:border-slate-400'}">
+                            <i class="fa-solid ${active ? 'fa-square-check text-sky-300' : 'fa-square text-slate-500'} mr-1.5"></i>${c}
+                        </button>`;
+                    }).join('')}
+                </div>
+
+                <button onclick="checkP03()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-6 py-3 rounded-xl btn-3d">
+                    <i class="fa-solid fa-check-double mr-1"></i> Periksa Jawaban
+                </button>
+                <div id="p03-feedback" class="mt-4"></div>
+            </div>
+
+            ${navFooter('P02', 'P04')}
+        </div>`;
+    }
+
+    function selectP03Choice(id) { state.p03Choice = id; renderPage('P03'); }
+    function toggleP03Clue(c) {
+        if (state.p03Clues.includes(c)) state.p03Clues = state.p03Clues.filter(x => x !== c);
+        else if (state.p03Clues.length < 2) state.p03Clues.push(c);
+        renderPage('P03');
+    }
+    function checkP03() {
+        const fb = document.getElementById('p03-feedback');
+        const validClues = ['tangan menggenggam kunci erat', 'wajah tegang menatap gerbang', 'satu kaki sudah melangkah maju'];
+        const hasValidClue = state.p03Clues.some(c => validClues.includes(c));
+        if (state.p03Choice === 'B' && hasValidClue) {
+            fb.innerHTML = `<div class="bg-emerald-900/70 border border-emerald-400 text-emerald-100 p-4 rounded-xl">
+                <strong><i class="fa-solid fa-circle-check text-emerald-400"></i> Tepat!</strong> Kamu tidak menebak, kamu melacak petunjuk. Itulah <strong>informasi tersirat</strong>.
+            </div>`;
+        } else {
+            fb.innerHTML = `<div class="bg-amber-900/70 border border-amber-400 text-amber-100 p-4 rounded-xl">
+                <strong><i class="fa-solid fa-lightbulb text-amber-400"></i> Coba lagi!</strong> Lihat gambar sekali lagi. Adakah kata ‘berani’ tertulis di sini? Petunjuk apa yang bisa kamu temukan? (Pilih B dan minimal 1 petunjuk sikap anak).
+            </div>`;
+        }
+    }
+
+    // --- P04: FONDASI TERSURAT & TERSIRAT ---
+    const p04Cards = [
+        { id: 'c1', text: '“Lutut Raka bergetar, tetapi ia melangkah masuk.”', ans: 'tersurat' },
+        { id: 'c2', text: '“Sudah tiga hari Jam Pasir Perak, penjaga waktu desa, hilang.”', ans: 'tersurat' },
+        { id: 'c3', text: '“Raka berani meski takut.”', ans: 'tersirat' },
+        { id: 'c4', text: '“Suasana desa mencekam.”', ans: 'tersirat' }
+    ];
+    let p04SelectedCard = null;
+
+    function renderP04() {
+        return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-8">
+            <div class="flex items-center gap-3 mb-5">
+                <span class="bg-amber-500 text-slate-950 font-extrabold px-3 py-1 rounded-lg text-sm">P04</span>
+                <h2 class="font-fantasy text-xl sm:text-3xl font-bold text-amber-300">Fondasi: Cerita Fantasi, Tersurat & Tersirat</h2>
+            </div>
+
+            <!-- Konsep Dasar -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div class="glass-card rounded-2xl p-4 border-t-4 border-sky-400">
+                    <h3 class="font-bold text-sky-300 text-lg mb-1"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Cerita Fantasi & Unsur Intrinsik</h3>
+                    <p class="text-slate-200 text-sm sm:text-base">Cerita rekaan yang memuat imajinasi (sihir, makhluk ajaib, dunia lain) tetapi tetap dibangun oleh 6 unsur intrinsik: <strong>tema, tokoh & penokohan, alur, latar, sudut pandang, amanat</strong>.</p>
+                </div>
+                <div class="glass-card rounded-2xl p-4 border-t-4 border-amber-400">
+                    <h3 class="font-bold text-amber-300 text-lg mb-1"><i class="fa-solid fa-magnifying-glass mr-1"></i> Tersurat vs Tersirat</h3>
+                    <p class="text-slate-200 text-sm sm:text-base"><strong>Tersurat:</strong> ditulis langsung di teks.<br><strong>Tersirat:</strong> tidak ditulis langsung, disimpulkan dari petunjuk (dialog, tindakan, peristiwa).</p>
+                </div>
+            </div>
+
+            <!-- 3 Petunjuk Bertahap -->
+            <div class="bg-slate-900/75 rounded-2xl p-4 sm:p-5 border border-slate-700 mb-6">
+                <h3 class="font-bold text-white mb-3"><i class="fa-solid fa-stairs text-amber-400 mr-1"></i> Contoh Model — Buka Petunjuk Bertahap:</h3>
+                <div class="space-y-2">
+                    <details class="bg-slate-800/90 rounded-xl p-3 border border-slate-600 cursor-pointer">
+                        <summary class="font-semibold text-sky-300">1) Apa yang tertulis? (Tersurat)</summary>
+                        <p class="mt-2 text-slate-200 text-sm sm:text-base">“Lutut Raka bergetar, tetapi ia melangkah masuk.”</p>
+                    </details>
+                    <details class="bg-slate-800/90 rounded-xl p-3 border border-slate-600 cursor-pointer">
+                        <summary class="font-semibold text-amber-300">2) Tindakan atau dialog apa yang menunjukkannya?</summary>
+                        <p class="mt-2 text-slate-200 text-sm sm:text-base">Raka merasa takut (lutut bergetar), tetapi ia tetap memilih melangkah masuk.</p>
+                    </details>
+                    <details class="bg-slate-800/90 rounded-xl p-3 border border-slate-600 cursor-pointer">
+                        <summary class="font-semibold text-emerald-300">3) Apa kesimpulanku? (Tersirat)</summary>
+                        <p class="mt-2 text-slate-200 text-sm sm:text-base"><strong>Raka berani meski takut.</strong> (Disimpulkan dari tindakan Raka).</p>
+                    </details>
+                </div>
+            </div>
+
+            <!-- Aktivitas Klasifikasi 4 Kartu -->
+            <div class="glass-card rounded-2xl p-5">
+                <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+                    <h3 class="font-bold text-lg text-white">Aktivitas: Kelompokkan 4 Kartu (Ketuk Kartu lalu Ketuk Kolom)</h3>
+                    <button onclick="resetP04()" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1.5 rounded-lg"><i class="fa-solid fa-rotate-right"></i> Ulangi</button>
+                </div>
+
+                <!-- Unplaced Cards -->
+                <div class="flex flex-wrap gap-2.5 mb-5">
+                    ${p04Cards.filter(c => !state.p04Placements[c.id]).map(c => `
+                        <button onclick="selectP04Card('${c.id}')"
+                            class="text-left px-4 py-3 rounded-xl border-2 text-sm sm:text-base transition ${p04SelectedCard === c.id ? 'bg-amber-500/30 border-amber-400 text-white scale-[1.02]' : 'bg-slate-800 border-slate-600 text-slate-200 hover:border-amber-300'}">
+                            ${c.text}
+                        </button>
+                    `).join('') || '<p class="text-emerald-300 text-sm font-semibold">Semua kartu sudah ditempatkan!</p>'}
+                </div>
+
+                <!-- Two Columns -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div onclick="placeP04Card('tersurat')" class="cursor-pointer bg-sky-950/60 border-2 border-dashed border-sky-400 rounded-2xl p-4 min-h-[140px] hover:bg-sky-900/50 transition">
+                        <div class="font-extrabold text-sky-300 mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-magnifying-glass"></i> TERSURAT (Ditulis Langsung)
+                        </div>
+                        <div class="space-y-2">
+                            ${p04Cards.filter(c => state.p04Placements[c.id] === 'tersurat').map(c => `
+                                <div class="bg-sky-800/80 text-white text-sm p-2.5 rounded-lg border border-sky-400">${c.text}</div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div onclick="placeP04Card('tersirat')" class="cursor-pointer bg-orange-950/60 border-2 border-dashed border-orange-400 rounded-2xl p-4 min-h-[140px] hover:bg-orange-900/50 transition">
+                        <div class="font-extrabold text-orange-300 mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-shoe-prints"></i> TERSIRAT (Disimpulkan dari Petunjuk)
+                        </div>
+                        <div class="space-y-2">
+                            ${p04Cards.filter(c => state.p04Placements[c.id] === 'tersirat').map(c => `
+                                <div class="bg-orange-800/80 text-white text-sm p-2.5 rounded-lg border border-orange-400">${c.text}</div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+                <div id="p04-feedback" class="mt-4"></div>
+            </div>
+
+            ${navFooter('P03', 'P05')}
+        </div>`;
+    }
+
+    function selectP04Card(id) { p04SelectedCard = id; renderPage('P04'); }
+    function placeP04Card(col) {
+        if (!p04SelectedCard) return;
+        const card = p04Cards.find(c => c.id === p04SelectedCard);
+        if (card.ans === col) {
+            state.p04Placements[card.id] = col;
+            p04SelectedCard = null;
+            renderPage('P04');
+            document.getElementById('p04-feedback').innerHTML = `<div class="bg-emerald-900/70 border border-emerald-400 text-emerald-100 p-3 rounded-xl text-sm">
+                <strong>Tepat!</strong> ${col === 'tersurat' ? 'Kalimat ini memang tertulis langsung.' : 'Simpulan ini kamu dapat dari petunjuk, bukan dari kata yang tertulis.'}
+            </div>`;
+        } else {
+            document.getElementById('p04-feedback').innerHTML = `<div class="bg-amber-900/70 border border-amber-400 text-amber-100 p-3 rounded-xl text-sm">
+                <strong>Kurang tepat.</strong> Cari kata atau kalimat yang benar-benar ada di teks. Coba lagi!
+            </div>`;
+        }
+    }
+    function resetP04() { state.p04Placements = {}; p04SelectedCard = null; renderPage('P04'); }
+
+    // --- P05: PELURUSAN KONSEP 1 — JUDUL BUKAN TEMA ---
+    const p05Cards = [
+        { id: 'j1', text: 'Misteri Jam Pasir Perak', ans: 'judul' },
+        { id: 't1', text: 'Pengorbanan demi menyelamatkan persahabatan', ans: 'tema' },
+        { id: 'j2', text: 'Kunci dari Hutan Kabut', ans: 'judul' },
+        { id: 't2', text: 'Keberanian menghadapi rasa takut demi sahabat', ans: 'tema' }
+    ];
+    let p05SelectedCard = null;
+
+    function renderP05() {
+        return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-8">
+            <div class="flex items-center gap-3 mb-5">
+                <span class="bg-amber-500 text-slate-950 font-extrabold px-3 py-1 rounded-lg text-sm">P05</span>
+                <h2 class="font-fantasy text-xl sm:text-3xl font-bold text-amber-300">Pelurusan Konsep 1 — Judul Bukan Tema (Kasus A)</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div class="glass-card rounded-2xl p-4 border-l-4 border-sky-400">
+                    <h3 class="font-bold text-sky-300 text-lg mb-1"><i class="fa-solid fa-tag mr-1"></i> JUDUL = Nama Cerita</h3>
+                    <p class="text-slate-200 text-sm sm:text-base">Label cerita (bisa menyebut benda, tokoh, atau tempat). Contoh: <em>“Misteri Jam Pasir Perak”</em>.</p>
+                </div>
+                <div class="glass-card rounded-2xl p-4 border-l-4 border-emerald-400">
+                    <h3 class="font-bold text-emerald-300 text-lg mb-1"><i class="fa-solid fa-lightbulb mr-1"></i> TEMA = Gagasan Pokok</h3>
+                    <p class="text-slate-200 text-sm sm:text-base">Inti persoalan yang mendasari seluruh cerita. Contoh: <em>“Pengorbanan demi menyelamatkan persahabatan.”</em></p>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-5 mb-6">
+                <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+                    <h3 class="font-bold text-white">1. Kelompokkan 4 Kartu ke Kolom JUDUL atau TEMA:</h3>
+                    <button onclick="resetP05()" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1.5 rounded-lg"><i class="fa-solid fa-rotate-right"></i> Ulangi</button>
+                </div>
+                <div class="flex flex-wrap gap-2.5 mb-4">
+                    ${p05Cards.filter(c => !state.p05Placements[c.id]).map(c => `
+                        <button onclick="selectP05Card('${c.id}')"
+                            class="px-4 py-2.5 rounded-xl border-2 text-sm sm:text-base transition ${p05SelectedCard === c.id ? 'bg-amber-500/30 border-amber-400 text-white' : 'bg-slate-800 border-slate-600 text-slate-200'}">
+                            ${c.text}
+                        </button>
+                    `).join('') || '<p class="text-emerald-300 text-sm font-semibold">Semua kartu sudah tepat!</p>'}
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div onclick="placeP05Card('judul')" class="cursor-pointer bg-sky-950/60 border-2 border-dashed border-sky-400 rounded-2xl p-4 min-h-[120px]">
+                        <div class="font-extrabold text-sky-300 mb-2"><i class="fa-solid fa-hourglass-half mr-1"></i> KOLOM JUDUL</div>
+                        <div class="space-y-2">
+                            ${p05Cards.filter(c => state.p05Placements[c.id] === 'judul').map(c => `<div class="bg-sky-800/80 text-white text-sm p-2 rounded-lg">${c.text}</div>`).join('')}
+                        </div>
+                    </div>
+                    <div onclick="placeP05Card('tema')" class="cursor-pointer bg-emerald-950/60 border-2 border-dashed border-emerald-400 rounded-2xl p-4 min-h-[120px]">
+                        <div class="font-extrabold text-emerald-300 mb-2"><i class="fa-solid fa-lightbulb mr-1"></i> KOLOM TEMA</div>
+                        <div class="space-y-2">
+                            ${p05Cards.filter(c => state.p05Placements[c.id] === 'tema').map(c => `<div class="bg-emerald-800/80 text-white text-sm p-2 rounded-lg">${c.text}</div>`).join('')}
+                        </div>
+                    </div>
+                </div>
+                <div id="p05-feedback" class="mt-4"></div>
+            </div>
+
+            <!-- Pilih Alasan -->
+            <div class="glass-card rounded-2xl p-5">
+                <h3 class="font-bold text-white mb-3">2. Mengapa judul tidak sama dengan tema? Pilih alasan yang benar:</h3>
+                <div class="space-y-2.5">
+                    ${[
+                        { id: 'r1', text: 'Karena tema adalah gagasan inti cerita, bukan nama cerita.' },
+                        { id: 'r2', text: 'Karena judul selalu lebih panjang daripada tema.' },
+                        { id: 'r3', text: 'Karena tema hanya menyebut nama benda atau tempat.' }
+                    ].map(r => `
+                        <button onclick="checkP05Reason('${r.id}')"
+                            class="w-full text-left px-4 py-3 rounded-xl border-2 text-sm sm:text-base transition ${state.p05Reason === r.id ? 'bg-amber-500/25 border-amber-400 text-white' : 'bg-slate-800 border-slate-700 text-slate-200 hover:border-slate-500'}">
+                            ${r.text}
+                        </button>
+                    `).join('')}
+                </div>
+                <div id="p05-reason-fb" class="mt-3"></div>
+            </div>
+
+            ${navFooter('P04', 'P06')}
+        </div>`;
+    }
+
+    function selectP05Card(id) { p05SelectedCard = id; renderPage('P05'); }
+    function placeP05Card(col) {
+        if (!p05SelectedCard) return;
+        const card = p05Cards.find(c => c.id === p05SelectedCard);
+        if (card.ans === col) {
+            state.p05Placements[card.id] = col;
+            p05SelectedCard = null;
+            renderPage('P05');
+            document.getElementById('p05-feedback').innerHTML = `<div class="bg-emerald-900/70 border border-emerald-400 text-emerald-100 p-3 rounded-xl text-sm">
+                <strong>Hebat!</strong> ‘Pengorbanan demi menyelamatkan persahabatan’ adalah gagasan inti, sedangkan ‘Misteri Jam Pasir Perak’ hanyalah nama cerita.
+            </div>`;
+        } else {
+            document.getElementById('p05-feedback').innerHTML = `<div class="bg-amber-900/70 border border-amber-400 text-amber-100 p-3 rounded-xl text-sm">
+                <strong>Hampir!</strong> Kalau kartu itu hanya menyebut benda atau tempat, itu lebih cocok sebagai judul. Tema menjawab ‘cerita ini tentang apa?’.
+            </div>`;
+        }
+    }
+    function resetP05() { state.p05Placements = {}; p05SelectedCard = null; renderPage('P05'); }
+    function checkP05Reason(id) {
+        state.p05Reason = id;
+        renderPage('P05');
+        const fb = document.getElementById('p05-reason-fb');
+        if (id === 'r1') {
+            fb.innerHTML = `<div class="bg-emerald-900/70 border border-emerald-400 text-emerald-100 p-3 rounded-xl text-sm"><strong>Tepat!</strong> Tema adalah gagasan inti cerita, bukan sekadar nama cerita.</div>`;
+        } else {
+            fb.innerHTML = `<div class="bg-amber-900/70 border border-amber-400 text-amber-100 p-3 rounded-xl text-sm"><strong>Belum tepat.</strong> Ingat perbedaan nama cerita (judul) dan gagasan pokok (tema).</div>`;
+        }
+    }
+
+    // --- P06: PELURUSAN KONSEP 2 — ARTI KATA & MAKNA KATA ---
+    function renderP06() {
+        const clueOpts = ['dingin', 'sejak sahabatnya pergi', 'Raka'];
+        return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-8">
+            <div class="flex items-center gap-3 mb-5">
+                <span class="bg-amber-500 text-slate-950 font-extrabold px-3 py-1 rounded-lg text-sm">P06</span>
+                <h2 class="font-fantasy text-xl sm:text-3xl font-bold text-amber-300">Pelurusan Konsep 2 — Arti Kata & Makna Kata (Kasus B)</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div class="glass-card rounded-2xl p-4 border-t-4 border-sky-400">
+                    <div class="text-sky-300 font-bold mb-1"><i class="fa-solid fa-icicles mr-1"></i> Arti Kata (Leksikal / Kamus)</div>
+                    <p class="text-slate-200 text-sm sm:text-base mb-2">Arti dalam kamus: menjadi padat/keras karena dingin.</p>
+                    <p class="bg-slate-900/80 p-3 rounded-xl text-sm text-white">
+                        (1) “Sejak itu tubuh Nala perlahan <mark class="bg-amber-400 text-slate-950 px-1.5 rounded font-bold underline">membeku</mark> seperti es.”
+                    </p>
+                </div>
+                <div class="glass-card rounded-2xl p-4 border-t-4 border-rose-400">
+                    <div class="text-rose-300 font-bold mb-1"><i class="fa-solid fa-heart-crack mr-1"></i> Makna Kata (Kontekstual / Kias)</div>
+                    <p class="text-slate-200 text-sm sm:text-base mb-2">Makna sesuai konteks kalimat; bisa bermakna kias.</p>
+                    <p class="bg-slate-900/80 p-3 rounded-xl text-sm text-white">
+                        (2) “Wajahnya dingin, hatinya <mark class="bg-amber-400 text-slate-950 px-1.5 rounded font-bold underline">membeku</mark> sejak sahabatnya pergi bertahun-tahun lalu.”
+                    </p>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-5">
+                <h3 class="font-bold text-white mb-2">1. Tandai kata petunjuk konteks pada kalimat (2):</h3>
+                <div class="flex flex-wrap gap-2.5 mb-5">
+                    ${clueOpts.map(c => {
+                        const active = state.p06Clues.includes(c);
+                        return `<button onclick="toggleP06Clue('${c}')"
+                            class="px-4 py-2.5 rounded-xl border-2 text-sm sm:text-base font-medium transition ${active ? 'bg-amber-500/30 border-amber-400 text-white underline' : 'bg-slate-800 border-slate-600 text-slate-200'}">
+                            ${c}
+                        </button>`;
+                    }).join('')}
+                </div>
+
+                <h3 class="font-bold text-white mb-2">2. Pilih jenis makna tiap kalimat:</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+                    <div class="bg-slate-900/70 p-4 rounded-xl border border-slate-700">
+                        <p class="text-sm text-sky-300 font-bold mb-2">Kalimat (1) — Tubuh Nala membeku:</p>
+                        <div class="flex gap-2">
+                            <button onclick="setP06M(1,'kamus')" class="flex-1 py-2 rounded-lg text-sm font-semibold border ${state.p06M1==='kamus'?'bg-sky-500 text-slate-950 border-sky-300':'bg-slate-800 text-slate-200 border-slate-600'}">Arti Kamus / Sebenarnya</button>
+                            <button onclick="setP06M(1,'kias')" class="flex-1 py-2 rounded-lg text-sm font-semibold border ${state.p06M1==='kias'?'bg-sky-500 text-slate-950 border-sky-300':'bg-slate-800 text-slate-200 border-slate-600'}">Makna Kias</button>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900/70 p-4 rounded-xl border border-slate-700">
+                        <p class="text-sm text-rose-300 font-bold mb-2">Kalimat (2) — Hatinya membeku:</p>
+                        <div class="flex gap-2">
+                            <button onclick="setP06M(2,'kamus')" class="flex-1 py-2 rounded-lg text-sm font-semibold border ${state.p06M2==='kamus'?'bg-rose-500 text-white border-rose-300':'bg-slate-800 text-slate-200 border-slate-600'}">Arti Kamus / Sebenarnya</button>
+                            <button onclick="setP06M(2,'kias')" class="flex-1 py-2 rounded-lg text-sm font-semibold border ${state.p06M2==='kias'?'bg-rose-500 text-white border-rose-300':'bg-slate-800 text-slate-200 border-slate-600'}">Makna Kias</button>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="checkP06()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-6 py-3 rounded-xl btn-3d">
+                    <i class="fa-solid fa-check-double mr-1"></i> Periksa Jawaban
+                </button>
+                <div id="p06-feedback" class="mt-4"></div>
+            </div>
+
+            ${navFooter('P05', 'P07')}
+        </div>`;
+    }
+
+    function toggleP06Clue(c) {
+        if (state.p06Clues.includes(c)) state.p06Clues = state.p06Clues.filter(x => x !== c);
+        else state.p06Clues.push(c);
+        renderPage('P06');
+    }
+    function setP06M(num, val) {
+        if (num === 1) state.p06M1 = val; else state.p06M2 = val;
+        renderPage('P06');
+    }
+    function checkP06() {
+        const fb = document.getElementById('p06-feedback');
+        const cluesOk = state.p06Clues.includes('dingin') && state.p06Clues.includes('sejak sahabatnya pergi') && !state.p06Clues.includes('Raka');
+        if (cluesOk && state.p06M1 === 'kamus' && state.p06M2 === 'kias') {
+            fb.innerHTML = `<div class="bg-emerald-900/70 border border-emerald-400 text-emerald-100 p-4 rounded-xl text-sm sm:text-base">
+                <strong>Tepat!</strong> Di kalimat (2), kata ‘dingin’ dan ‘sejak sahabatnya pergi’ menunjukkan perasaan kehilangan (dingin, tertutup, kesepian), bukan hati yang benar-benar menjadi es.
+            </div>`;
+        } else {
+            fb.innerHTML = `<div class="bg-amber-900/70 border border-amber-400 text-amber-100 p-4 rounded-xl text-sm sm:text-base">
+                <strong>Coba lagi!</strong> Bayangkan: apakah hati Pak Sagara benar-benar berubah menjadi es? Cari petunjuk konteks di kalimat (2) (bukan nama tokoh).
+            </div>`;
+        }
+    }
+
+    // --- P07: JEMBATAN BUKTI & 6 KARTU FLIP 3D ---
+    const sixElements = [
+        { title: '1. Tema', icon: 'fa-lightbulb', q: 'Apa persoalan inti cerita?', clue: 'Cari konflik dan peristiwa utama.' },
+        { title: '2. Tokoh & Penokohan', icon: 'fa-users', q: 'Siapa dan bagaimana wataknya?', clue: 'Cari dialog & tindakan (protagonis, antagonis, tritagonis; analitik & dramatik).' },
+        { title: '3. Alur', icon: 'fa-route', q: 'Bagaimana urutan & sebab-akibatnya?', clue: 'Cari rangkaian peristiwa dari awal sampai akhir.' },
+        { title: '4. Latar', icon: 'fa-mountain-sun', q: 'Di mana, kapan, suasana apa?', clue: 'Cari keterangan tempat, waktu, dan gambaran suasana.' },
+        { title: '5. Sudut Pandang', icon: 'fa-eye', q: 'Siapa yang bercerita?', clue: 'Cari kata ganti (aku/ia) dan apakah narator tahu isi hati tokoh.' },
+        { title: '6. Amanat', icon: 'fa-heart', q: 'Pesan apa yang dapat dipetik?', clue: 'Lihat akhir cerita dan nasib tokoh.' }
+    ];
+
+    function renderP07() {
+        return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-8">
+            <div class="flex items-center gap-3 mb-5">
+                <span class="bg-amber-500 text-slate-950 font-extrabold px-3 py-1 rounded-lg text-sm">P07</span>
+                <h2 class="font-fantasy text-xl sm:text-3xl font-bold text-amber-300">Jembatan Bukti ke Kesimpulan — 6 Unsur Intrinsik</h2>
+            </div>
+
+            <!-- Rumus Jembatan -->
+            <div class="bg-gradient-to-r from-sky-900/70 via-indigo-900/70 to-emerald-900/70 border border-sky-400/50 rounded-2xl p-4 sm:p-5 mb-6 text-center">
+                <p class="text-xs uppercase tracking-widest text-amber-300 font-bold mb-2">Rumus Detektif</p>
+                <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-base sm:text-xl font-extrabold text-white">
+                    <span class="bg-sky-600/80 px-4 py-2 rounded-xl">1. BUKTI</span>
+                    <i class="fa-solid fa-arrow-right text-amber-400"></i>
+                    <span class="bg-indigo-600/80 px-4 py-2 rounded-xl">2. ALASAN</span>
+                    <i class="fa-solid fa-arrow-right text-amber-400"></i>
+                    <span class="bg-emerald-600/80 px-4 py-2 rounded-xl">3. KESIMPULAN</span>
+                </div>
+            </div>
+
+            <!-- 6 Kartu 3D Flip -->
+            <p class="text-slate-200 text-sm sm:text-base mb-3"><i class="fa-solid fa-hand-pointer text-amber-400 mr-1"></i> Ketuk setiap kartu di bawah untuk membaliknya (3D Flip):</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-7">
+                ${sixElements.map(el => `
+                    <div class="flip-container" onclick="this.classList.toggle('flipped')">
+                        <div class="flip-inner">
+                            <div class="flip-front">
+                                <div class="w-14 h-14 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center text-2xl mb-3">
+                                    <i class="fa-solid ${el.icon}"></i>
+                                </div>
+                                <h3 class="font-bold text-lg text-white">${el.title}</h3>
+                                <span class="text-xs text-sky-300 mt-2"><i class="fa-solid fa-rotate"></i> Ketuk untuk balik</span>
+                            </div>
+                            <div class="flip-back">
+                                <h4 class="font-bold text-amber-300 text-base mb-2">${el.title}</h4>
+                                <p class="text-white text-sm font-semibold mb-2">Pertanyaan: ${el.q}</p>
+                                <p class="text-sky-200 text-xs sm:text-sm"><strong>Jejak Bukti:</strong> ${el.clue}</p>
+                            </div>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+
+            <!-- Latihan Kalimat Rumpang -->
+            <div class="glass-card rounded-2xl p-5">
+                <h3 class="font-bold text-white mb-3">Latihan Jembatan: Lengkapi Kalimat Rumpang</h3>
+                <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-700 text-base sm:text-lg text-slate-100 leading-relaxed mb-4">
+                    Buktinya <span class="inline-block min-w-[140px] border-b-2 border-amber-400 text-amber-300 font-bold px-2">${state.p07Bridge.bukti || '______'}</span>,
+                    karena <span class="inline-block min-w-[140px] border-b-2 border-sky-400 text-sky-300 font-bold px-2">${state.p07Bridge.alasan || '______'}</span>,
+                    maka <span class="inline-block min-w-[120px] border-b-2 border-emerald-400 text-emerald-300 font-bold px-2">${state.p07Bridge.kesimpulan || '______'}</span>.
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4 text-sm">
+                    <div>
+                        <p class="text-amber-300 font-bold mb-1.5">Pilih Bukti:</p>
+                        <button onclick="setP07('bukti','lutut Raka bergetar tetapi ia melangkah masuk')" class="w-full text-left p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 mb-1.5">lutut Raka bergetar tetapi ia melangkah masuk</button>
+                        <button onclick="setP07('bukti','Desa Lembayung sangat sunyi')" class="w-full text-left p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600">Desa Lembayung sangat sunyi</button>
+                    </div>
+                    <div>
+                        <p class="text-sky-300 font-bold mb-1.5">Pilih Alasan:</p>
+                        <button onclick="setP07('alasan','ia takut tetapi tetap bertindak')" class="w-full text-left p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 mb-1.5">ia takut tetapi tetap bertindak</button>
+                        <button onclick="setP07('alasan','hari sudah mulai malam')" class="w-full text-left p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600">hari sudah mulai malam</button>
+                    </div>
+                    <div>
+                        <p class="text-emerald-300 font-bold mb-1.5">Pilih Kesimpulan:</p>
+                        <button onclick="setP07('kesimpulan','Raka pemberani')" class="w-full text-left p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 mb-1.5">Raka pemberani</button>
+                        <button onclick="setP07('kesimpulan','Raka suka tidur')" class="w-full text-left p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600">Raka suka tidur</button>
+                    </div>
+                </div>
+                <button onclick="checkP07()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-6 py-2.5 rounded-xl btn-3d">Periksa Jembatan</button>
+                <div id="p07-feedback" class="mt-3"></div>
+            </div>
+
+            ${navFooter('P06', 'P08', 'Baca Komik Adegan 1–2')}
+        </div>`;
+    }
+
+    function setP07(field, val) { state.p07Bridge[field] = val; renderPage('P07'); }
+    function checkP07() {
+        const fb = document.getElementById('p07-feedback');
+        if (state.p07Bridge.bukti.includes('bergetar') && state.p07Bridge.alasan.includes('bertindak') && state.p07Bridge.kesimpulan.includes('pemberani')) {
+            fb.innerHTML = `<div class="bg-emerald-900/70 border border-emerald-400 text-emerald-100 p-3 rounded-xl text-sm"><strong>Jembatanmu kokoh!</strong> Bukti, alasan, dan kesimpulanmu saling terhubung.</div>`;
+        } else {
+            fb.innerHTML = `<div class="bg-amber-900/70 border border-amber-400 text-amber-100 p-3 rounded-xl text-sm"><strong>Bukti ini belum cukup kuat.</strong> Cari dialog atau tindakan yang lebih langsung mendukung kesimpulanmu.</div>`;
+        }
+    }
+
+    // --- P08: KOMIK BERTAHAP ADEGAN 1–2 ---
+    function renderP08() {
+        const kCards = [
+            { id: 'K1', text: 'K1: “Aku tidak akan membiarkanmu membeku sendirian.”' },
+            { id: 'K2', text: 'K2: “Lutut Raka bergetar, tetapi ia melangkah masuk.”' },
+            { id: 'K3', text: 'K3: “Desa Lembayung sunyi.”' },
+            { id: 'K4', text: 'K4: “Kunci perak berpendar.”' },
+            { id: 'K5', text: 'K5: “Tubuh Nala perlahan membeku.”' }
+        ];
+        const tokens = ['Senja itu,', 'Desa Lembayung', 'sunyi.', 'Di depan', 'Gerbang Hutan Kabut,', 'lutut Raka bergetar.'];
+
+        return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-8">
+            <div class="flex items-center gap-3 mb-5">
+                <span class="bg-amber-500 text-slate-950 font-extrabold px-3 py-1 rounded-lg text-sm">P08</span>
+                <h2 class="font-fantasy text-xl sm:text-3xl font-bold text-amber-300">Komik “Misteri Jam Pasir Perak” — Adegan 1–2</h2>
+            </div>
+
+            <!-- Two Comic Panels -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+                <!-- Adegan 1 -->
+                <div class="bg-gradient-to-b from-purple-950 to-orange-950/80 border-2 border-amber-400/50 rounded-2xl p-4 flex flex-col justify-between">
+                    <div>
+                        <span class="inline-block bg-amber-500 text-slate-950 font-bold text-xs px-2.5 py-0.5 rounded mb-2">ADEGAN 1 — Desa Lembayung (Senja)</span>
+                        <div class="comic-narration p-3 rounded-xl text-sm font-medium mb-3">
+                            “Senja itu, Desa Lembayung sunyi. Sudah tiga hari Jam Pasir Perak, penjaga waktu desa, hilang. Sejak itu tubuh Nala, sahabat Raka, perlahan membeku seperti es.”
+                        </div>
+                    </div>
+                    <div class="space-y-2.5 mt-2">
+                        <div class="comic-dialog p-3 text-sm"><strong>Nala:</strong> “Raka… jari-jariku tak bisa kurasakan lagi.”</div>
+                        <div class="comic-dialog p-3 text-sm ml-4"><strong>Raka:</strong> “Jangan takut. Aku tidak akan membiarkanmu membeku sendirian.”</div>
+                    </div>
+                </div>
+
+                <!-- Adegan 2 -->
+                <div class="bg-gradient-to-b from-indigo-950 to-slate-900 border-2 border-sky-400/50 rounded-2xl p-4 flex flex-col justify-between">
+                    <div>
+                        <span class="inline-block bg-sky-400 text-slate-950 font-bold text-xs px-2.5 py-0.5 rounded mb-2">ADEGAN 2 — Gerbang Hutan Kabut</span>
+                        <div class="comic-narration p-3 rounded-xl text-sm font-medium mb-3">
+                            “Di depan Gerbang Hutan Kabut, lutut Raka bergetar. Kunci perak peninggalan ayahnya berpendar di tangannya. Ia menarik napas panjang, lalu melangkah masuk.”
+                        </div>
+                    </div>
+                    <div class="bg-slate-950/60 rounded-xl p-4 text-center text-sky-300 text-sm border border-sky-500/30">
+                        <i class="fa-solid fa-key text-3xl text-amber-300 mb-2 block"></i>
+                        Kunci perak berpendar di tangan Raka saat ia melangkah masuk ke hutan berkabut.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Jeda Adegan Interaktif -->
+            <div class="glass-card rounded-2xl p-5 space-y-5">
+                <div>
+                    <h3 class="font-bold text-amber-300 mb-2">(a) Sorot kata latar TEMPAT dan WAKTU tersurat:</h3>
+                    <div class="bg-slate-900/80 p-3 rounded-xl">
+                        ${tokens.map(t => `
+                            <span onclick="toggleP08Token('${t}')" class="word-token text-sm sm:text-base ${state.p08Highlights.includes(t) ? 'selected' : ''}">${t}</span>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="font-bold text-amber-300 mb-2">(b) Pilih kartu petunjuk yang mendukung simpulan watak Raka:</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        ${kCards.map(k => {
+                            const active = state.p08Cards.includes(k.id);
+                            return `<button onclick="toggleP08Card('${k.id}')" class="text-left p-3 rounded-xl border-2 text-sm transition ${active ? 'bg-sky-500/30 border-sky-400 text-white' : 'bg-slate-800 border-slate-700 text-slate-200'}">
+                                ${k.text}
+                            </button>`;
+                        }).join('')}
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="font-bold text-amber-300 mb-2">(c) Pilih simpulan watak Raka & tulis alasan singkat:</h3>
+                    <div class="flex flex-wrap gap-2 mb-3">
+                        ${['berani dan setia kawan', 'pengecut', 'egois'].map(w => `
+                            <button onclick="setP08Watak('${w}')" class="px-4 py-2 rounded-xl border-2 text-sm font-semibold ${state.p08Watak === w ? 'bg-emerald-500 text-slate-950 border-emerald-300' : 'bg-slate-800 text-slate-200 border-slate-600'}">${w}</button>
+                        `).join('')}
+                    </div>
+                    <input type="text" placeholder="Tulis alasan singkatmu di sini (contoh: Raka tetap maju walau takut)..." class="w-full bg-slate-900 border border-slate-600 rounded-xl px-4 py-2.5 text-sm text-white focus:border-amber-400 focus:outline-none">
+                </div>
+
+                <button onclick="checkP08()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-6 py-3 rounded-xl btn-3d">Periksa Jeda Adegan 1–2</button>
+                <div id="p08-feedback"></div>
+            </div>
+
+            ${navFooter('P07', 'P09', 'Lanjut Adegan 3–4')}
+        </div>`;
+    }
+
+    function toggleP08Token(t) {
+        if (state.p08Highlights.includes(t)) state.p08Highlights = state.p08Highlights.filter(x => x !== t);
+        else state.p08Highlights.push(t);
+        renderPage('P08');
+    }
+    function toggleP08Card(id) {
+        if (state.p08Cards.includes(id)) state.p08Cards = state.p08Cards.filter(x => x !== id);
+        else state.p08Cards.push(id);
+        renderPage('P08');
+    }
+    function setP08Watak(w) { state.p08Watak = w; renderPage('P08'); }
+    function checkP08() {
+        const fb = document.getElementById('p08-feedback');
+        const cardsOk = state.p08Cards.includes('K1') && state.p08Cards.includes('K2') && state.p08Cards.length === 2;
+        if (cardsOk && state.p08Watak === 'berani dan setia kawan') {
+            fb.innerHTML = `<div class="bg-emerald-900/70 border border-emerald-400 text-emerald-100 p-4 rounded-xl text-sm">
+                <strong>Tepat!</strong> Raka tidak disebut pemberani, tetapi tindakannya (melangkah walau gemetar) dan ucapannya menunjukkan bahwa ia berani dan setia kawan.
+            </div>`;
+        } else {
+            fb.innerHTML = `<div class="bg-amber-900/70 border border-amber-400 text-amber-100 p-4 rounded-xl text-sm">
+                <strong>Coba lagi!</strong> K3 menunjukkan latar, K4 benda, K5 sebab masalah. Cari bukti yang menunjukkan sikap Raka (K1 & K2) dan pilih simpulan watak yang sesuai.
+            </div>`;
+        }
+    }
+
+    // --- P09: KOMIK BERTAHAP ADEGAN 3–4 ---
+    function renderP09() {
+        const akibatOpts = [
+            { id: 'a1', text: 'waktu desa berhenti dan Nala membeku' },
+            { id: 'a2', text: 'ingin mengurung waktu agar tak ada yang pergi' },
+            { id: 'a3', text: 'mempertimbangkan menyerahkan kunci' }
+        ];
+        return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-8">
+            <div class="flex items-center gap-3 mb-5">
+                <span class="bg-amber-500 text-slate-950 font-extrabold px-3 py-1 rounded-lg text-sm">P09</span>
+                <h2 class="font-fantasy text-xl sm:text-3xl font-bold text-amber-300">Komik “Misteri Jam Pasir Perak” — Adegan 3–4</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+                <!-- Adegan 3 -->
+                <div class="bg-gradient-to-b from-slate-900 to-blue-950 border-2 border-blue-400/50 rounded-2xl p-4">
+                    <span class="inline-block bg-blue-500 text-white font-bold text-xs px-2.5 py-0.5 rounded mb-2">ADEGAN 3 — Puncak Menara</span>
+                    <div class="comic-narration p-3 rounded-xl text-sm font-medium mb-3">
+                        “Di puncak menara berselimut kabut, Raka bertemu Pak Sagara, penyihir tua yang menggenggam Jam Pasir Perak. Wajahnya dingin, hatinya membeku sejak sahabatnya pergi bertahun-tahun lalu.”
+                    </div>
+                    <div class="comic-dialog p-3 text-sm">
+                        <strong>Pak Sagara:</strong> “Kuambil jam ini agar tak ada lagi yang meninggalkanku. Jika kau ingin waktu sahabatmu kembali, serahkan kuncimu.”
+                    </div>
+                    <p class="mt-2 text-xs text-sky-300"><i class="fa-solid fa-icicles"></i> Keterangan visual: Ada simbol es retak di dada Pak Sagara.</p>
+                </div>
+
+                <!-- Adegan 4 -->
+                <div class="bg-gradient-to-b from-slate-900 to-indigo-950 border-2 border-amber-400/50 rounded-2xl p-4">
+                    <span class="inline-block bg-amber-500 text-slate-950 font-bold text-xs px-2.5 py-0.5 rounded mb-2">ADEGAN 4 — Pilihan Sulit Raka</span>
+                    <div class="comic-narration p-3 rounded-xl text-sm font-medium mb-3">
+                        “Raka menggenggam kunci itu erat-erat. Hanya benda itulah yang tersisa dari ayahnya. Ia menatap pasir perak yang nyaris habis, teringat wajah Nala.”
+                    </div>
+                    <div class="comic-thought p-3 text-sm">
+                        <strong><i class="fa-solid fa-cloud mr-1"></i> Raka (dalam hati):</strong> “Kenangan bisa kusimpan dalam hati. Tetapi Nala tidak bisa menunggu.”
+                    </div>
+                </div>
+            </div>
+
+            <!-- Jeda Adegan 3-4 -->
+            <div class="glass-card rounded-2xl p-5 space-y-5">
+                <div>
+                    <h3 class="font-bold text-amber-300 mb-2">(a) Apa konflik yang dihadapi Raka?</h3>
+                    <div class="space-y-2">
+                        ${[
+                            { id: 'c1', text: 'Antara dua pilihan: kunci kenangan ayah atau keselamatan Nala' },
+                            { id: 'c2', text: 'Hanya takut gelap di dalam menara' },
+                            { id: 'c3', text: 'Bertengkar dengan Nala sebelum berangkat' }
+                        ].map(c => `
+                            <button onclick="state.p09Conflict='${c.id}'; renderPage('P09')"
+                                class="w-full text-left p-3 rounded-xl border-2 text-sm sm:text-base ${state.p09Conflict === c.id ? 'bg-amber-500/25 border-amber-400 text-white' : 'bg-slate-800 border-slate-700 text-slate-200'}">
+                                ${c.text}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="font-bold text-amber-300 mb-2">(b) Pasangkan SEBAB dengan AKIBAT yang tepat:</h3>
+                    <div class="space-y-3">
+                        ${[
+                            { key: 's1', label: 'Pak Sagara mengambil Jam Pasir Perak →' },
+                            { key: 's2', label: 'Pak Sagara kehilangan sahabat →' },
+                            { key: 's3', label: 'Raka ingin menyelamatkan Nala →' }
+                        ].map(item => `
+                            <div class="bg-slate-900/75 p-3 rounded-xl border border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <span class="text-sm font-semibold text-white">${item.label}</span>
+                                <select onchange="state.p09Matches['${item.key}']=this.value" class="bg-slate-800 text-sky-200 text-sm rounded-lg border border-slate-600 p-2">
+                                    <option value="">-- Pilih Akibat --</option>
+                                    ${akibatOpts.map(o => `<option value="${o.id}" ${state.p09Matches[item.key]===o.id?'selected':''}>${o.text}</option>`).join('')}
+                                </select>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <button onclick="checkP09()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-6 py-3 rounded-xl btn-3d">Periksa Konflik & Sebab-Akibat</button>
+                <div id="p09-feedback"></div>
+            </div>
+
+            ${navFooter('P08', 'P10', 'Lanjut Adegan 5–6')}
+        </div>`;
+    }
+
+    function checkP09() {
+        const fb = document.getElementById('p09-feedback');
+        const m = state.p09Matches;
+        if (state.p09Conflict === 'c1' && m.s1 === 'a1' && m.s2 === 'a2' && m.s3 === 'a3') {
+            fb.innerHTML = `<div class="bg-emerald-900/70 border border-emerald-400 text-emerald-100 p-4 rounded-xl text-sm">
+                <strong>Tepat!</strong> Konflik Raka adalah memilih antara kenangan dan sahabat. Karena Pak Sagara kesepian, ia mengambil jam pasir; akibatnya Nala membeku.
+            </div>`;
+        } else {
+            fb.innerHTML = `<div class="bg-amber-900/70 border border-amber-400 text-amber-100 p-4 rounded-xl text-sm">
+                <strong>Belum tepat.</strong> Bacalah kembali dialog Pak Sagara dan pikiran Raka. Apa yang harus Raka lepaskan, dan demi siapa?
+            </div>`;
+        }
+    }
+
+    // --- P10: KOMIK ADEGAN 5–6 & PETA ANALISIS MODEL ---
+    function renderP10() {
+        return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-8">
+            <div class="flex items-center gap-3 mb-5">
+                <span class="bg-amber-500 text-slate-950 font-extrabold px-3 py-1 rounded-lg text-sm">P10</span>
+                <h2 class="font-fantasy text-xl sm:text-3xl font-bold text-amber-300">Komik Adegan 5–6 & Peta Analisis Model</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+                <div class="bg-gradient-to-b from-indigo-950 to-slate-900 border-2 border-sky-400/50 rounded-2xl p-4">
+                    <span class="inline-block bg-sky-400 text-slate-950 font-bold text-xs px-2.5 py-0.5 rounded mb-2">ADEGAN 5 — Cahaya Bulan (Haru)</span>
+                    <div class="comic-narration p-3 rounded-xl text-sm font-medium mb-3">
+                        “Raka meletakkan kunci itu di atas meja. Pak Sagara terdiam, lalu mendorong Jam Pasir Perak ke arah Raka. Seketika pasir perak mengalir kembali. Raka berlari pulang, dan di bawah cahaya bulan tubuh Nala kembali hangat.”
+                    </div>
+                    <div class="comic-dialog p-3 text-sm"><strong>Nala:</strong> “Raka… kau kembali.”</div>
+                </div>
+                <div class="bg-gradient-to-b from-amber-900/70 to-sky-900/70 border-2 border-amber-400/60 rounded-2xl p-4">
+                    <span class="inline-block bg-amber-400 text-slate-950 font-bold text-xs px-2.5 py-0.5 rounded mb-2">ADEGAN 6 — Pagi Cerah (Hangat)</span>
+                    <div class="comic-narration p-3 rounded-xl text-sm font-medium mb-3">
+                        “Keesokan paginya, Pak Sagara berdiri di gerbang desa dan mengembalikan kunci itu.”
+                    </div>
+                    <div class="comic-dialog p-3 text-sm mb-2"><strong>Pak Sagara:</strong> “Kau mengajariku bahwa persahabatan layak dijaga, bukan dikurung.”</div>
+                    <div class="comic-narration p-2.5 rounded-xl text-xs sm:text-sm">“Untuk pertama kali setelah bertahun-tahun, ia tersenyum. Hatinya terasa hangat.”</div>
+                </div>
+            </div>
+
+            <!-- Jeda Adegan 5-6 -->
+            <div class="glass-card rounded-2xl p-5 space-y-5 mb-6">
+                <div>
+                    <h3 class="font-bold text-amber-300 mb-2">(a) Siapa yang bercerita? (Sudut Pandang):</h3>
+                    <div class="flex flex-wrap gap-2">
+                        ${['Orang pertama (aku)', 'Orang ketiga serba tahu (ia/-nya, tahu isi hati tokoh)', 'Orang ketiga pengamat'].map(sp => `
+                            <button onclick="state.p10SP='${sp}'; renderPage('P10')" class="px-4 py-2 rounded-xl border-2 text-sm ${state.p10SP===sp?'bg-amber-500/30 border-amber-400 text-white':'bg-slate-800 border-slate-600 text-slate-200'}">${sp}</button>
+                        `).join('')}
+                    </div>
+                </div>
+                <div>
+                    <h3 class="font-bold text-amber-300 mb-2">(b) Pilih DUA amanat yang didukung bukti cerita:</h3>
+                    <div class="space-y-2">
+                        ${[
+                            { id: 'am1', text: 'Persahabatan sejati layak dijaga dan kadang menuntut kerelaan berkorban.' },
+                            { id: 'am2', text: 'Keberanian berarti tetap melangkah meski merasa takut.' },
+                            { id: 'am3', text: 'Penyihir tua selalu jahat dan tidak pernah bisa berubah.' }
+                        ].map(a => {
+                            const active = state.p10Amanat.includes(a.id);
+                            return `<button onclick="toggleP10Amanat('${a.id}')" class="w-full text-left p-3 rounded-xl border-2 text-sm ${active?'bg-emerald-500/25 border-emerald-400 text-white':'bg-slate-800 border-slate-700 text-slate-200'}">${a.text}</button>`;
+                        }).join('')}
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-3">
+                    <button onclick="checkP10()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-6 py-3 rounded-xl btn-3d">Periksa Jawaban</button>
+                    <button onclick="showPetaModel()" class="bg-indigo-500 hover:bg-indigo-400 text-white font-bold px-6 py-3 rounded-xl btn-3d flex items-center gap-2">
+                        <i class="fa-solid fa-map"></i> Buka Peta Analisis Model (6 Unsur)
+                    </button>
+                </div>
+                <div id="p10-feedback"></div>
+            </div>
+
+            ${navFooter('P09', 'P11', 'Lanjut Tantangan Kilat')}
+        </div>`;
+    }
+
+    function toggleP10Amanat(id) {
+        if (state.p10Amanat.includes(id)) state.p10Amanat = state.p10Amanat.filter(x => x !== id);
+        else state.p10Amanat.push(id);
+        renderPage('P10');
+    }
+    function checkP10() {
+        const fb = document.getElementById('p10-feedback');
+        const spOk = state.p10SP && state.p10SP.includes('serba tahu');
+        const amOk = state.p10Amanat.includes('am1') && state.p10Amanat.includes('am2') && state.p10Amanat.length === 2;
+        if (spOk && amOk) {
+            fb.innerHTML = `<div class="bg-emerald-900/70 border border-emerald-400 text-emerald-100 p-4 rounded-xl text-sm"><strong>Tepat!</strong> Narator mengetahui isi hati Raka dan Pak Sagara (orang ketiga serba tahu), dan kedua amanatmu didukung peristiwa cerita.</div>`;
+        } else {
+            fb.innerHTML = `<div class="bg-amber-900/70 border border-amber-400 text-amber-100 p-4 rounded-xl text-sm"><strong>Periksa lagi:</strong> Apakah narator memakai kata ‘aku’? Apakah narator tahu perasaan tokoh? Pilih 2 amanat yang didukung bukti.</div>`;
+        }
+    }
+    function showPetaModel() {
+        openModal(`
+            <h2 class="font-fantasy text-2xl font-bold text-amber-300 mb-4"><i class="fa-solid fa-map mr-2"></i> Peta Analisis Model — “Misteri Jam Pasir Perak”</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                <div class="bg-slate-800/90 p-4 rounded-xl border-l-4 border-amber-400">
+                    <h4 class="font-bold text-amber-300">1. Tema</h4>
+                    <p class="text-white">Pengorbanan demi menyelamatkan persahabatan.</p>
+                    <p class="text-slate-300 text-xs mt-1"><strong>Bukti:</strong> Raka menyerahkan kunci peninggalan ayahnya demi Nala.</p>
+                </div>
+                <div class="bg-slate-800/90 p-4 rounded-xl border-l-4 border-sky-400">
+                    <h4 class="font-bold text-sky-300">2. Tokoh & Penokohan</h4>
+                    <p class="text-white">Raka (berani, setia kawan, rela berkorban); Pak Sagara (kesepian, dingin, akhirnya hangat); Nala (sahabat Raka).</p>
+                    <p class="text-slate-300 text-xs mt-1"><strong>Bukti:</strong> Lutut Raka bergetar tetapi melangkah masuk; Pak Sagara mengembalikan kunci.</p>
+                </div>
+                <div class="bg-slate-800/90 p-4 rounded-xl border-l-4 border-emerald-400">
+                    <h4 class="font-bold text-emerald-300">3. Alur (Maju / Progresif)</h4>
+                    <p class="text-white">Jam pasir diambil → Nala membeku → Raka ke menara → kunci diserahkan → Nala pulih & kunci dikembalikan.</p>
+                </div>
+                <div class="bg-slate-800/90 p-4 rounded-xl border-l-4 border-purple-400">
+                    <h4 class="font-bold text-purple-300">4. Latar</h4>
+                    <p class="text-white">Tempat: Desa Lembayung, Gerbang Hutan Kabut, Puncak Menara. Waktu: Senja, malam, pagi. Suasana: Sunyi/mencekam → haru → hangat.</p>
+                </div>
+                <div class="bg-slate-800/90 p-4 rounded-xl border-l-4 border-rose-400">
+                    <h4 class="font-bold text-rose-300">5. Sudut Pandang</h4>
+                    <p class="text-white">Orang ketiga serba tahu.</p>
+                    <p class="text-slate-300 text-xs mt-1"><strong>Bukti:</strong> Memakai kata ganti “ia/-nya” dan mengetahui isi hati Raka serta Pak Sagara.</p>
+                </div>
+                <div class="bg-slate-800/90 p-4 rounded-xl border-l-4 border-teal-400">
+                    <h4 class="font-bold text-teal-300">6. Amanat</h4>
+                    <p class="text-white">Persahabatan sejati layak dijaga dengan pengorbanan; keberanian berarti tetap melangkah meski takut.</p>
+                </div>
+            </div>
+        `);
+    }
+
+    // --- P11: KARTU TANTANGAN KILAT ---
+    function renderP11() {
+        const mins = Math.floor(state.p11Timer / 60);
+        const secs = String(state.p11Timer % 60).padStart(2, '0');
+        return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-8">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+                <div class="flex items-center gap-3">
+                    <span class="bg-amber-500 text-slate-950 font-extrabold px-3 py-1 rounded-lg text-sm">P11</span>
+                    <h2 class="font-fantasy text-xl sm:text-3xl font-bold text-amber-300">Kartu Tantangan Kilat (Pemanasan Pertemuan 2)</h2>
+                </div>
+                <!-- Countdown Timer -->
+                <div class="flex items-center gap-2 bg-slate-900 border-2 border-amber-400 px-4 py-2 rounded-2xl">
+                    <i class="fa-solid fa-stopwatch text-amber-400 text-xl"></i>
+                    <span id="p11-clock" class="font-mono text-2xl font-extrabold text-white">${mins}:${secs}</span>
+                    <button onclick="startP11Timer()" class="bg-emerald-500 text-slate-950 px-2.5 py-1 rounded-lg text-xs font-bold">Mulai</button>
+                    <button onclick="pauseP11Timer()" class="bg-amber-500 text-slate-950 px-2.5 py-1 rounded-lg text-xs font-bold">Jeda</button>
+                    <button onclick="resetP11Timer()" class="bg-slate-700 text-white px-2.5 py-1 rounded-lg text-xs font-bold">Reset</button>
+                </div>
+            </div>
+
+            <div class="bg-slate-900/85 border-2 border-indigo-400 rounded-2xl p-6 mb-6 text-center">
+                <p class="text-xs uppercase tracking-widest text-sky-300 font-bold mb-2">Kutipan Konflik</p>
+                <p class="text-lg sm:text-2xl font-serif italic text-white">
+                    “Raka menggenggam kunci itu erat-erat. Hanya benda itulah yang tersisa dari ayahnya.”
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div class="glass-card rounded-2xl p-4"><strong class="text-amber-300">(a)</strong> Konflik apa yang dialami Raka?</div>
+                <div class="glass-card rounded-2xl p-4"><strong class="text-amber-300">(b)</strong> Apa sebab dan akibatnya?</div>
+                <div class="glass-card rounded-2xl p-4"><strong class="text-amber-300">(c)</strong> Apa amanat tersiratnya?</div>
+            </div>
+
+            <button onclick="document.getElementById('p11-model').classList.toggle('hidden')" class="bg-indigo-500 hover:bg-indigo-400 text-white font-bold px-6 py-3 rounded-xl btn-3d mb-4">
+                <i class="fa-solid fa-eye mr-1"></i> Lihat Jawaban Model
+            </button>
+
+            <div id="p11-model" class="hidden bg-emerald-950/80 border border-emerald-400 rounded-2xl p-5 text-sm sm:text-base text-emerald-100 space-y-2 mb-4">
+                <p><strong>(a) Konflik:</strong> Konflik batin antara menjaga kenangan ayah dan menyelamatkan Nala.</p>
+                <p><strong>(b) Sebab–Akibat:</strong> Sebab: Nala membeku karena jam pasir diambil; Akibat: Raka rela melepas kunci.</p>
+                <p><strong>(c) Amanat:</strong> Persahabatan sejati kadang menuntut kerelaan berkorban.</p>
+            </div>
+
+            <p class="text-sm text-slate-300">Setelah diskusi: buka kembali cerita pada <button onclick="goToPage('P08')" class="underline text-amber-300 font-bold">P08–P10</button> untuk mengisi LKPD, atau lanjut ke Kuis Detektif.</p>
+
+            ${navFooter('P10', 'P12', 'Masuk Gerbang Kuis')}
+        </div>`;
+    }
+
+    function startP11Timer() {
+        if (state.p11Interval) return;
+        state.p11Interval = setInterval(() => {
+            if (state.p11Timer > 0) {
+                state.p11Timer--;
+                const el = document.getElementById('p11-clock');
+                if (el) el.textContent = `${Math.floor(state.p11Timer/60)}:${String(state.p11Timer%60).padStart(2,'0')}`;
+            } else { clearInterval(state.p11Interval); state.p11Interval = null; }
+        }, 1000);
+    }
+    function pauseP11Timer() { clearInterval(state.p11Interval); state.p11Interval = null; }
+    function resetP11Timer() { pauseP11Timer(); state.p11Timer = 180; renderPage('P11'); }
+
+    // --- P12: GERBANG KUIS DETEKTIF BERTINGKAT (Q01–Q07) ---
+    function renderP12() {
+        if (state.quizStep === 0) return renderQuizGates();
+        if (state.quizStep === 8) return renderQuizRecap();
+        return renderQuizQuestion(state.quizStep);
+    }
+
+    function renderQuizGates() {
+        const doneCount = Object.values(state.quizScores).filter(Boolean).length;
+        return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-8">
+            <div class="flex items-center justify-between flex-wrap gap-2 mb-6">
+                <div class="flex items-center gap-3">
+                    <span class="bg-amber-500 text-slate-950 font-extrabold px-3 py-1 rounded-lg text-sm">P12</span>
+                    <h2 class="font-fantasy text-xl sm:text-3xl font-bold text-amber-300">Gerbang Kuis Detektif Bertingkat</h2>
+                </div>
+                <span class="bg-slate-800 border border-slate-600 px-3 py-1 rounded-full text-xs sm:text-sm font-bold text-amber-300">Skor Saat Ini: ${doneCount}/7</span>
+            </div>
+
+            <p class="text-slate-200 mb-6">Selesaikan 3 level (7 soal) secara berurutan. Kamu boleh memakai petunjuk dan mengulang!</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
+                <div class="glass-card rounded-2xl p-5 border-t-4 border-sky-400 text-center">
+                    <div class="text-4xl text-sky-400 mb-3"><i class="fa-solid fa-dungeon"></i></div>
+                    <h3 class="font-bold text-lg text-white">Level 1</h3>
+                    <p class="text-xs text-sky-300 mb-3">Identifikasi Tersurat (Q01–Q02)</p>
+                    <button onclick="state.quizStep=1; renderPage('P12')" class="w-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold py-2.5 rounded-xl btn-3d">Mulai Level 1</button>
+                </div>
+                <div class="glass-card rounded-2xl p-5 border-t-4 border-purple-400 text-center">
+                    <div class="text-4xl text-purple-400 mb-3"><i class="fa-solid ${state.quizUnlockedLevel >= 2 ? 'fa-dungeon' : 'fa-lock'}"></i></div>
+                    <h3 class="font-bold text-lg text-white">Level 2</h3>
+                    <p class="text-xs text-purple-300 mb-3">Pelacakan Tersirat (Q03–Q04)</p>
+                    <button onclick="state.quizStep=3; renderPage('P12')" class="w-full bg-purple-500 hover:bg-purple-400 text-white font-bold py-2.5 rounded-xl btn-3d">Buka Level 2</button>
+                </div>
+                <div class="glass-card rounded-2xl p-5 border-t-4 border-amber-400 text-center">
+                    <div class="text-4xl text-amber-400 mb-3"><i class="fa-solid ${state.quizUnlockedLevel >= 3 ? 'fa-dungeon' : 'fa-lock'}"></i></div>
+                    <h3 class="font-bold text-lg text-white">Level 3</h3>
+                    <p class="text-xs text-amber-300 mb-3">Penalaran & Amanat (Q05–Q07)</p>
+                    <button onclick="state.quizStep=5; renderPage('P12')" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 rounded-xl btn-3d">Buka Level 3</button>
+                </div>
+            </div>
+
+            <div class="text-center">
+                <button onclick="state.quizStep=8; renderPage('P12')" class="bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/50 font-bold px-6 py-2.5 rounded-xl">
+                    <i class="fa-solid fa-award mr-1"></i> Lihat Rekap & Lencana Detektif
+                </button>
+            </div>
+            ${navFooter('P11', 'P13', 'Lanjut ke Refleksi')}
+        </div>`;
+    }
+
+    function renderQuizQuestion(qNum) {
+        let body = '';
+        let hint = '';
+        let helpPage = 'P14';
+
+        if (qNum === 1) {
+            hint = 'Ingat: Raka rela menyerahkan kunci peninggalan ayahnya demi menyelamatkan Nala.';
+            helpPage = 'P05';
+            body = `
+                <p class="text-white text-base sm:text-lg font-semibold mb-4">Q01 (Level 1): Cerita fantasi yang kamu baca berjudul “Misteri Jam Pasir Perak”. Pernyataan manakah yang tepat tentang tema cerita itu?</p>
+                <div class="space-y-2.5">
+                    ${[
+                        ['A','Tema cerita ini “Misteri Jam Pasir Perak” karena itu nama ceritanya.'],
+                        ['B','Tema cerita ini adalah pengorbanan demi menyelamatkan persahabatan.'],
+                        ['C','Tema cerita ini adalah Hutan Kabut yang menyeramkan.'],
+                        ['D','Tema cerita ini adalah penyihir tua yang menggenggam jam pasir.']
+                    ].map(([k,t]) => `<button onclick="checkQMC(1,'${k}','B','Tepat, Detektif! Judul hanya nama cerita, sedangkan tema adalah inti persoalan. Buktinya: Raka rela menyerahkan kunci demi Nala.','Belum tepat. Judul adalah nama cerita, sedangkan tema adalah gagasan inti.')" class="w-full text-left p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm sm:text-base"><strong>${k}.</strong> ${t}</button>`).join('')}
+                </div>`;
+        } else if (qNum === 2) {
+            hint = 'Latar tempat menjawab “di mana”, latar waktu menjawab “kapan”. Kata “sunyi” adalah suasana.';
+            helpPage = 'P07';
+            const tokens = ['Senja', 'itu,', 'Desa Lembayung', 'sunyi.', 'Di depan', 'Gerbang Hutan Kabut,', 'lutut Raka bergetar,', 'dan', 'kunci perak', 'di tangannya berpendar.'];
+            body = `
+                <p class="text-white text-base sm:text-lg font-semibold mb-3">Q02 (Level 1): Tandai kata/frasa yang menyebutkan latar TEMPAT dan latar WAKTU secara tersurat (bukan suasana):</p>
+                <div class="bg-slate-900/80 p-4 rounded-xl mb-4 leading-loose">
+                    ${tokens.map(t => `<span onclick="toggleQ02('${t}')" class="word-token text-base ${state.q02Selected.includes(t)?'selected':''}">${t}</span>`).join('')}
+                </div>
+                <button onclick="checkQ02()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-6 py-2.5 rounded-xl btn-3d">Periksa Q02</button>`;
+        } else if (qNum === 3) {
+            hint = 'Cermati tindakan dan ucapan Raka: apakah ia mundur karena takut, atau tetap maju?';
+            helpPage = 'P08';
+            const watakOpts = [['S1','S1: Berani (tetap bertindak walau takut)'],['S2','S2: Rela berkorban'],['S3','S3: Setia kawan dan peduli'],['S4','S4: Pengecut']];
+            body = `
+                <p class="text-white text-base sm:text-lg font-semibold mb-4">Q03 (Level 2): Pasangkan setiap bukti ke simpulan watak Raka yang didukungnya:</p>
+                <div class="space-y-3 mb-4">
+                    ${[
+                        ['B1','B1: “Lutut Raka bergetar, tetapi ia melangkah masuk.”'],
+                        ['B2','B2: “Raka meletakkan kunci peninggalan ayahnya di atas meja.”'],
+                        ['B3','B3: “Jangan takut. Aku tidak akan membiarkanmu membeku sendirian.”']
+                    ].map(([k,t]) => `
+                        <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <span class="text-sm text-white">${t}</span>
+                            <select onchange="state.q03Matches['${k}']=this.value" class="bg-slate-800 text-amber-200 text-sm rounded-lg border border-slate-600 p-2">
+                                <option value="">-- Pilih Watak --</option>
+                                ${watakOpts.map(([wk,wt]) => `<option value="${wk}" ${state.q03Matches[k]===wk?'selected':''}>${wt}</option>`).join('')}
+                            </select>
+                        </div>
+                    `).join('')}
+                </div>
+                <button onclick="checkQ03()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-6 py-2.5 rounded-xl btn-3d">Periksa Q03</button>`;
+        } else if (qNum === 4) {
+            hint = 'Perhatikan kata ganti yang dipakai (aku atau ia) dan apakah narator tahu isi hati tokoh.';
+            helpPage = 'P07';
+            body = `
+                <p class="text-white text-base sm:text-lg font-semibold mb-3">Q04 (Level 2): Perhatikan kutipan: “Wajahnya dingin, hatinya membeku...” dan “Ia menatap pasir perak..., teringat wajah Nala.” Sudut pandang cerita adalah …</p>
+                <div class="space-y-2.5">
+                    ${[
+                        ['A','Orang pertama pelaku utama, karena cerita disampaikan oleh Raka.'],
+                        ['B','Orang pertama pelaku sampingan, karena Nala menceritakan Raka.'],
+                        ['C','Orang ketiga serba tahu, karena narator memakai “ia/-nya” dan mengetahui isi hati serta masa lalu beberapa tokoh.'],
+                        ['D','Orang ketiga pengamat, karena narator hanya menceritakan hal yang terlihat.']
+                    ].map(([k,t]) => `<button onclick="checkQMC(4,'${k}','C','Tepat! Narator tahu isi hati lebih dari satu tokoh, jadi sudut pandangnya orang ketiga serba tahu.','Perhatikan kata ganti (aku atau ia) dan apakah narator mengetahui perasaan tokoh.')" class="w-full text-left p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm sm:text-base"><strong>${k}.</strong> ${t}</button>`).join('')}
+                </div>`;
+        } else if (qNum === 5) {
+            hint = 'Cari dulu peristiwa yang menjadi awal masalah (Pak Sagara mengambil Jam Pasir Perak).';
+            helpPage = 'P09';
+            const events = {
+                a: '(a) Raka menyerahkan kunci kepada Pak Sagara.',
+                b: '(b) Pak Sagara mengambil Jam Pasir Perak.',
+                c: '(c) Pasir perak mengalir kembali dan tubuh Nala menjadi hangat.',
+                d: '(d) Waktu Desa Lembayung berhenti dan tubuh Nala perlahan membeku.',
+                e: '(e) Raka masuk ke Hutan Kabut membawa kunci peninggalan ayahnya.'
+            };
+            body = `
+                <p class="text-white text-base sm:text-lg font-semibold mb-3">Q05 (Level 3): Urutkan peristiwa berikut menurut alur sebab-akibat (gunakan tombol panah):</p>
+                <div class="space-y-2 mb-4">
+                    ${state.q05Order.map((code, i) => `
+                        <div class="bg-slate-800/90 border border-slate-600 p-3 rounded-xl flex items-center justify-between gap-2">
+                            <span class="text-sm sm:text-base text-white"><strong class="text-amber-400 mr-2">${i+1}.</strong>${events[code]}</span>
+                            <div class="flex gap-1 shrink-0">
+                                <button onclick="moveQ05(${i},-1)" class="bg-slate-700 hover:bg-slate-600 px-2.5 py-1 rounded text-xs"><i class="fa-solid fa-arrow-up"></i></button>
+                                <button onclick="moveQ05(${i},1)" class="bg-slate-700 hover:bg-slate-600 px-2.5 py-1 rounded text-xs"><i class="fa-solid fa-arrow-down"></i></button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+                <button onclick="checkQ05()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-6 py-2.5 rounded-xl btn-3d">Periksa Urutan Q05</button>`;
+        } else if (qNum === 6) {
+            hint = 'Apakah hati Pak Sagara benar-benar berubah menjadi es? Lihat kata di sekitarnya.';
+            helpPage = 'P06';
+            body = `
+                <p class="text-white text-base sm:text-lg font-semibold mb-3">Q06 (Level 3): Perhatikan: (1) “Tubuh Nala perlahan membeku seperti es.” (2) “Hatinya membeku sejak sahabatnya pergi bertahun-tahun lalu.” Pernyataan tepat tentang kata “membeku” pada kalimat (2) adalah …</p>
+                <div class="space-y-2.5">
+                    ${[
+                        ['A','Bermakna sama dengan arti kamus; hati Pak Sagara benar-benar berubah menjadi es.'],
+                        ['B','Bermakna kias; Pak Sagara menjadi dingin, tertutup, dan kesepian karena kehilangan sahabat.'],
+                        ['C','Bermakna sama dengan kalimat (1) karena kata yang dipakai sama.'],
+                        ['D','Bermakna “marah besar” karena penyihir tua biasanya pemarah.']
+                    ].map(([k,t]) => `<button onclick="checkQMC(6,'${k}','B','Tepat! Kata yang sama dapat bermakna berbeda. Petunjuk konteks membuktikan makna kiasnya.','Belum tepat. Jangan menyamakan arti kata dengan makna kata.')" class="w-full text-left p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm sm:text-base"><strong>${k}.</strong> ${t}</button>`).join('')}
+                </div>`;
+        } else if (qNum === 7) {
+            hint = 'Pilih 2 amanat yang didukung oleh tindakan Raka menyerahkan kunci dan tetap melangkah walau takut.';
+            helpPage = 'P10';
+            const opts = [
+                ['A','Persahabatan sejati kadang menuntut kita merelakan sesuatu yang berharga.'],
+                ['B','Penyihir tua selalu jahat sehingga harus dijauhi.'],
+                ['C','Keberanian berarti tetap melangkah meskipun merasa takut.'],
+                ['D','Benda kenangan dari orang tua tidak perlu dijaga.']
+            ];
+            body = `
+                <p class="text-white text-base sm:text-lg font-semibold mb-3">Q07 (Level 3): Pilih DUA amanat yang paling tepat dan didukung bukti dalam cerita:</p>
+                <div class="space-y-2.5 mb-4">
+                    ${opts.map(([k,t]) => {
+                        const active = state.q07Selected.includes(k);
+                        return `<button onclick="toggleQ07('${k}')" class="w-full text-left p-3.5 rounded-xl border-2 text-sm sm:text-base ${active?'bg-amber-500/25 border-amber-400 text-white':'bg-slate-800 border-slate-600 text-slate-100'}"><strong>${k}.</strong> ${t}</button>`;
+                    }).join('')}
+                </div>
+                <button onclick="checkQ07()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-6 py-2.5 rounded-xl btn-3d">Periksa Q07</button>`;
+        }
+
+        return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-8">
+            <div class="flex items-center justify-between flex-wrap gap-2 mb-5">
+                <button onclick="state.quizStep=0; renderPage('P12')" class="text-sm text-sky-300 hover:text-sky-200 font-semibold"><i class="fa-solid fa-arrow-left"></i> Daftar Gerbang</button>
+                <span class="bg-amber-500 text-slate-950 font-extrabold px-3 py-1 rounded-full text-xs">Soal ${qNum} dari 7</span>
+            </div>
+
+            ${body}
+
+            <div class="mt-5 flex flex-wrap items-center gap-3">
+                <button onclick="document.getElementById('q-hint').classList.toggle('hidden')" class="text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/40 px-3.5 py-2 rounded-xl">
+                    <i class="fa-solid fa-lightbulb"></i> Petunjuk (Hint)
+                </button>
+                <button onclick="goToPage('${helpPage}')" class="text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-400/40 px-3.5 py-2 rounded-xl">
+                    <i class="fa-solid fa-book"></i> Buka Materi Terkait (${helpPage})
+                </button>
+            </div>
+            <div id="q-hint" class="hidden mt-3 bg-indigo-950/80 border border-indigo-400 text-indigo-100 p-3 rounded-xl text-sm">${hint}</div>
+            <div id="q-feedback" class="mt-4"></div>
+
+            <div class="mt-6 pt-4 border-t border-slate-700 flex justify-between">
+                ${qNum > 1 ? `<button onclick="state.quizStep=${qNum-1}; renderPage('P12')" class="bg-slate-700 text-white px-4 py-2 rounded-xl text-sm font-semibold">Soal Sebelumnya</button>` : '<div></div>'}
+                <button onclick="state.quizStep=${qNum < 7 ? qNum+1 : 8}; renderPage('P12')" class="bg-amber-500 text-slate-950 px-5 py-2 rounded-xl text-sm font-bold btn-3d">
+                    ${qNum < 7 ? 'Soal Berikutnya →' : 'Lihat Rekap & Lencana →'}
+                </button>
+            </div>
+        </div>`;
+    }
+
+    function checkQMC(qNum, chosen, key, okMsg, badMsg) {
+        const fb = document.getElementById('q-feedback');
+        if (chosen === key) {
+            state.quizScores['Q'+qNum] = true;
+            if (qNum >= 2) state.quizUnlockedLevel = Math.max(state.quizUnlockedLevel, 2);
+            if (qNum >= 4) state.quizUnlockedLevel = Math.max(state.quizUnlockedLevel, 3);
+            fb.innerHTML = `<div class="bg-emerald-900/70 border border-emerald-400 text-emerald-100 p-4 rounded-xl text-sm">${okMsg}</div>`;
+        } else {
+            fb.innerHTML = `<div class="bg-amber-900/70 border border-amber-400 text-amber-100 p-4 rounded-xl text-sm">${badMsg}</div>`;
+        }
+    }
+    function toggleQ02(t) {
+        if (state.q02Selected.includes(t)) state.q02Selected = state.q02Selected.filter(x => x !== t);
+        else state.q02Selected.push(t);
+        renderPage('P12');
+    }
+    function checkQ02() {
+        const fb = document.getElementById('q-feedback');
+        const s = state.q02Selected;
+        const ok = s.includes('Senja') && s.includes('Desa Lembayung') && s.includes('Gerbang Hutan Kabut,') && s.length === 3;
+        if (ok) {
+            state.quizScores.Q2 = true; state.quizUnlockedLevel = Math.max(state.quizUnlockedLevel, 2);
+            fb.innerHTML = `<div class="bg-emerald-900/70 border border-emerald-400 text-emerald-100 p-4 rounded-xl text-sm"><strong>Tepat!</strong> Kamu menemukan latar yang ditulis langsung: waktu (Senja) dan tempat (Desa Lembayung, Gerbang Hutan Kabut).</div>`;
+        } else {
+            fb.innerHTML = `<div class="bg-amber-900/70 border border-amber-400 text-amber-100 p-4 rounded-xl text-sm"><strong>Ada yang belum tepat.</strong> Pilih tepat 3 kata/frasa: Senja, Desa Lembayung, dan Gerbang Hutan Kabut.</div>`;
+        }
+    }
+    function checkQ03() {
+        const fb = document.getElementById('q-feedback');
+        const m = state.q03Matches;
+        if (m.B1 === 'S1' && m.B2 === 'S2' && m.B3 === 'S3') {
+            state.quizScores.Q3 = true;
+            fb.innerHTML = `<div class="bg-emerald-900/70 border border-emerald-400 text-emerald-100 p-4 rounded-xl text-sm"><strong>Hebat!</strong> Watak Raka tidak ditulis langsung, tetapi kamu menyimpulkannya dari tindakan dan ucapannya.</div>`;
+        } else {
+            fb.innerHTML = `<div class="bg-amber-900/70 border border-amber-400 text-amber-100 p-4 rounded-xl text-sm"><strong>Cermati lagi buktinya.</strong> B1→Berani, B2→Rela berkorban, B3→Setia kawan.</div>`;
+        }
+    }
+    function moveQ05(idx, dir) {
+        const target = idx + dir;
+        if (target < 0 || target >= state.q05Order.length) return;
+        const arr = [...state.q05Order];
+        [arr[idx], arr[target]] = [arr[target], arr[idx]];
+        state.q05Order = arr;
+        renderPage('P12');
+    }
+    function checkQ05() {
+        const fb = document.getElementById('q-feedback');
+        if (state.q05Order.join('') === 'bdeac') {
+            state.quizScores.Q5 = true;
+            fb.innerHTML = `<div class="bg-emerald-900/70 border border-emerald-400 text-emerald-100 p-4 rounded-xl text-sm"><strong>Urutanmu tepat!</strong> Jam diambil → waktu berhenti → Raka bertindak → kunci diserahkan → Nala pulih.</div>`;
+        } else {
+            fb.innerHTML = `<div class="bg-amber-900/70 border border-amber-400 text-amber-100 p-4 rounded-xl text-sm"><strong>Urutannya belum tepat.</strong> Mulai dari awal masalah: (b) Pak Sagara mengambil Jam Pasir Perak.</div>`;
+        }
+    }
+    function toggleQ07(k) {
+        if (state.q07Selected.includes(k)) state.q07Selected = state.q07Selected.filter(x => x !== k);
+        else state.q07Selected.push(k);
+        renderPage('P12');
+    }
+    function checkQ07() {
+        const fb = document.getElementById('q-feedback');
+        if (state.q07Selected.includes('A') && state.q07Selected.includes('C') && state.q07Selected.length === 2) {
+            state.quizScores.Q7 = true;
+            fb.innerHTML = `<div class="bg-emerald-900/70 border border-emerald-400 text-emerald-100 p-4 rounded-xl text-sm"><strong>Luar biasa!</strong> Dua amanatmu didukung bukti: Raka merelakan kunci demi Nala, dan ia tetap melangkah walau takut.</div>`;
+        } else {
+            fb.innerHTML = `<div class="bg-amber-900/70 border border-amber-400 text-amber-100 p-4 rounded-xl text-sm"><strong>Belum lengkap/tepat.</strong> Pilih 2 amanat yang benar-benar didukung peristiwa cerita.</div>`;
+        }
+    }
+
+    function renderQuizRecap() {
+        const score = Object.values(state.quizScores).filter(Boolean).length;
+        let badge = 'Detektif Pemula', color = 'text-sky-300';
+        if (score >= 6) { badge = 'Detektif Andal'; color = 'text-amber-300'; }
+        else if (score >= 4) { badge = 'Detektif Muda'; color = 'text-emerald-300'; }
+        return `
+        <div class="glass-panel rounded-3xl p-6 sm:p-10 text-center max-w-2xl mx-auto">
+            <div class="text-6xl ${color} mb-4"><i class="fa-solid fa-medal"></i></div>
+            <h2 class="font-fantasy text-3xl font-bold text-white mb-2">Rekap Kuis Detektif</h2>
+            <p class="text-4xl font-extrabold text-amber-400 mb-2">${score} / 7 Benar</p>
+            <div class="inline-block bg-slate-800 border border-amber-400/50 px-5 py-2 rounded-full font-bold text-lg ${color} mb-6">
+                Lencana: ${badge}
+            </div>
+            <div class="flex flex-wrap justify-center gap-3">
+                <button onclick="state.quizStep=0; renderPage('P12')" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-5 py-3 rounded-xl btn-3d">Ulangi / Perbaiki Soal</button>
+                <button onclick="goToPage('P13')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-6 py-3 rounded-xl btn-3d">Lanjut ke Refleksi →</button>
+            </div>
+        </div>`;
+    }
+
+    // --- P13: REFLEKSI DAN PENUTUP ---
+    function renderP13() {
+        const scales = ['1 (Belum Yakin)', '2 (Cukup Yakin)', '3 (Yakin)', '4 (Sangat Yakin)'];
+        return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-8">
+            <div class="flex items-center gap-3 mb-5">
+                <span class="bg-amber-500 text-slate-950 font-extrabold px-3 py-1 rounded-lg text-sm">P13</span>
+                <h2 class="font-fantasy text-xl sm:text-3xl font-bold text-amber-300">Refleksi & Penutup — Apa yang Kutemukan?</h2>
+            </div>
+
+            <div class="space-y-4 mb-6">
+                <div class="glass-card rounded-2xl p-4">
+                    <label class="block font-bold text-sky-300 mb-2">Refleksi 1: Apa bedanya menebak jawaban dengan menyimpulkan berdasarkan bukti teks?</label>
+                    <textarea rows="2" class="w-full bg-slate-900 border border-slate-600 rounded-xl p-3 text-sm text-white" placeholder="Tulis satu kalimat refleksimu..."></textarea>
+                </div>
+                <div class="glass-card rounded-2xl p-4">
+                    <label class="block font-bold text-emerald-300 mb-2">Refleksi 2: Pesan/amanat dari cerita fantasi hari ini yang paling relevan dengan sikapku di sekolah adalah …</label>
+                    <textarea rows="2" class="w-full bg-slate-900 border border-slate-600 rounded-xl p-3 text-sm text-white" placeholder="Tulis amanat dan sikap nyatamu..."></textarea>
+                </div>
+                <div class="glass-card rounded-2xl p-4">
+                    <label class="block font-bold text-amber-300 mb-2">Refleksi 3: Strategi paling membantuku menemukan jawaban tersirat hari ini adalah …</label>
+                    <textarea rows="2" class="w-full bg-slate-900 border border-slate-600 rounded-xl p-3 text-sm text-white" placeholder="Contoh: membaca ulang dialog dan tindakan tokoh..."></textarea>
+                </div>
+            </div>
+
+            <!-- Skala Keyakinan -->
+            <div class="glass-card rounded-2xl p-5 mb-6 space-y-4">
+                <div>
+                    <p class="font-bold text-white text-sm sm:text-base mb-2">Seberapa yakin aku dapat membedakan judul dan tema?</p>
+                    <div class="flex flex-wrap gap-2">
+                        ${scales.map((s,i) => `<button onclick="this.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('bg-amber-500','text-slate-950')); this.classList.add('bg-amber-500','text-slate-950')" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs sm:text-sm font-semibold">${s}</button>`).join('')}
+                    </div>
+                </div>
+                <div>
+                    <p class="font-bold text-white text-sm sm:text-base mb-2">Seberapa yakin aku dapat menemukan bukti untuk jawabanku?</p>
+                    <div class="flex flex-wrap gap-2">
+                        ${scales.map((s,i) => `<button onclick="this.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('bg-emerald-500','text-slate-950')); this.classList.add('bg-emerald-500','text-slate-950')" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs sm:text-sm font-semibold">${s}</button>`).join('')}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ringkasan 3 Poin Kunci -->
+            <div class="bg-gradient-to-r from-indigo-900/80 to-amber-900/60 border-2 border-amber-400/60 rounded-2xl p-5 mb-4">
+                <h3 class="font-bold text-amber-300 text-lg mb-2"><i class="fa-solid fa-star mr-1"></i> Ringkasan 3 Poin Kunci:</h3>
+                <ol class="list-decimal list-inside space-y-1 text-white font-semibold text-sm sm:text-base">
+                    <li>Judul ≠ tema.</li>
+                    <li>Arti kata ≠ makna kata dalam cerita.</li>
+                    <li>Bukti → alasan → kesimpulan.</li>
+                </ol>
+            </div>
+
+            ${navFooter('P12', 'P01', 'Selesai (Kembali ke Beranda)')}
+        </div>`;
+    }
+
+    // --- P14: PUSAT BANTUAN DETEKTIF & GLOSARIUM ---
+    const glossary = [
+        ['Tema', 'Gagasan pokok atau persoalan inti yang mendasari seluruh cerita.'],
+        ['Tokoh', 'Pelaku yang mengalami peristiwa dalam cerita.'],
+        ['Penokohan', 'Cara pengarang menggambarkan watak tokoh (analitik/langsung atau dramatik/melalui dialog & tindakan).'],
+        ['Alur', 'Rangkaian peristiwa yang saling terhubung berdasarkan sebab-akibat.'],
+        ['Latar', 'Keterangan tempat, waktu, dan suasana terjadinya peristiwa.'],
+        ['Sudut Pandang', 'Posisi pengarang dalam menceritakan kisah (orang pertama atau orang ketiga).'],
+        ['Amanat', 'Pesan moral atau pelajaran hidup yang dapat dipetik dari cerita.'],
+        ['Tersurat', 'Informasi yang ditulis secara langsung dan jelas di dalam teks.'],
+        ['Tersirat', 'Informasi yang tidak ditulis langsung, melainkan disimpulkan dari petunjuk teks.'],
+        ['Leksikal', 'Arti kata sesuai dengan yang tercantum dalam kamus.'],
+        ['Kias', 'Makna kata yang bukan makna sebenarnya (makna kontekstual/perumpamaan).']
+    ];
+
+    function renderP14() {
+        return `
+        <div class="glass-panel rounded-3xl p-5 sm:p-8">
+            <div class="flex items-center justify-between flex-wrap gap-3 mb-6">
+                <div class="flex items-center gap-3">
+                    <span class="bg-amber-500 text-slate-950 font-extrabold px-3 py-1 rounded-lg text-sm">P14</span>
+                    <h2 class="font-fantasy text-xl sm:text-3xl font-bold text-amber-300">Pusat Bantuan Detektif & Glosarium</h2>
+                </div>
+                <button onclick="goToPage('${state.previousPage}')" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-4 py-2 rounded-xl btn-3d text-sm">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Kembali ke Halaman Tadi (${state.previousPage})
+                </button>
+            </div>
+
+            <!-- 4 Kartu Bantuan Mandiri -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-7">
+                <details class="glass-card rounded-2xl p-4 cursor-pointer">
+                    <summary class="font-bold text-sky-300 text-base">1) “Aku bingung tersurat dan tersirat.”</summary>
+                    <p class="mt-2 text-sm text-slate-200"><strong>Tersurat:</strong> “Air mata Rina jatuh.” (Tertulis jelas).<br><strong>Tersirat:</strong> Rina sedang sedih. (Disimpulkan dari petunjuk air mata).</p>
+                </details>
+                <details class="glass-card rounded-2xl p-4 cursor-pointer">
+                    <summary class="font-bold text-emerald-300 text-base">2) “Aku bingung judul dan tema.”</summary>
+                    <p class="mt-2 text-sm text-slate-200">Contoh lain:<br><strong>Judul:</strong> “Naga di Balik Awan” (Nama cerita).<br><strong>Tema:</strong> “Kejujuran membawa keselamatan” (Gagasan inti).</p>
+                </details>
+                <details class="glass-card rounded-2xl p-4 cursor-pointer">
+                    <summary class="font-bold text-amber-300 text-base">3) “Aku bingung arti kata dan makna kata.”</summary>
+                    <p class="mt-2 text-sm text-slate-200">Contoh: “Angin <em>berbisik</em> di sela pepohonan.”<br><strong>Arti kamus:</strong> berbicara sangat pelan.<br><strong>Makna dalam kalimat:</strong> angin bertiup pelan sehingga terdengar lembut.</p>
+                </details>
+                <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
+                    <span class="font-bold text-rose-300 text-base">4) “Aku ingin mengulang kuis.”</span>
+                    <button onclick="state.quizStep=0; goToPage('P12')" class="bg-amber-500 text-slate-950 font-bold px-4 py-2 rounded-xl text-sm btn-3d">Ke P12</button>
+                </div>
+            </div>
+
+            <!-- Glosarium 11 Istilah -->
+            <h3 class="font-fantasy text-xl font-bold text-white mb-3"><i class="fa-solid fa-book-bookmark text-amber-400 mr-2"></i> Glosarium Singkat (11 Istilah)</h3>
+            <div class="space-y-2">
+                ${glossary.map(([term, def]) => `
+                    <details class="bg-slate-900/75 border border-slate-700 rounded-xl p-3 cursor-pointer">
+                        <summary class="font-bold text-amber-300 text-sm sm:text-base">${term}</summary>
+                        <p class="mt-1.5 text-slate-200 text-sm">${def}</p>
+                    </details>
+                `).join('')}
+            </div>
+        </div>`;
+    }
+
+    // =========================================================================
+    // 5. INITIALIZE ON WINDOW LOAD
+    // =========================================================================
+    window.onload = function () {
+        initThreeJS();
+        animate();
+        goToPage('P01');
+    };
+    </script>
+</body>
+</html>
